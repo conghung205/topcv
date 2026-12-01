@@ -12,6 +12,7 @@ import {
   ConflictException,
   ForbiddenException,
   Injectable,
+  NotFoundException,
   UnauthorizedException,
 } from '@nestjs/common';
 import { LoginDto } from './dto/login.dto';
@@ -33,6 +34,7 @@ import {
   ResendVerificationEmailDto,
   VerifyEmailDto,
 } from './dto/verifyEmail.dto';
+import { verificationEmailTemplate } from '../mail/templates/verificationEmail.template';
 
 @Injectable()
 export class AuthService {
@@ -91,8 +93,8 @@ export class AuthService {
 
     await this.mailProducer.addEmail(
       email,
-      'Verify your email',
-      `<a href="${verifyUrl}">Verify your email</a>`,
+      'Xác minh tài khoản TopCV',
+      verificationEmailTemplate(verifyUrl),
     );
   }
   // =============== end common =======================
@@ -214,6 +216,7 @@ export class AuthService {
     return {
       user_id: user.id,
       email: user.email,
+      role: user.role,
       active: user.active,
       created_at: user.created_at,
       ...token,
@@ -352,5 +355,24 @@ export class AuthService {
     if (!result) return;
 
     await this.sendVerificationEmail(user.id, user.email);
+  }
+
+  // auth me
+  async getAuthMe(userId: string) {
+    const user = await this.userRepository.findOneBy({
+      id: userId,
+      deleted_at: IsNull(),
+      email_verified_at: Not(IsNull()),
+      active: true,
+    });
+
+    if (!user) throw new NotFoundException();
+
+    return {
+      id: user.id,
+      email: user.email,
+      role: user.role,
+      created_at: user.created_at,
+    };
   }
 }

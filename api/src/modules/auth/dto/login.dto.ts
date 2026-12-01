@@ -1,5 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { IsEmail, IsNotEmpty, MinLength } from 'class-validator';
+import type { Role } from '../type';
 
 export class LoginDto {
   @ApiProperty()
@@ -19,6 +20,12 @@ export class LoginDataDto {
 
   @ApiProperty({ example: 'user@example.com' })
   email: string;
+
+  @ApiProperty({
+    enum: ['CANDIDATE', 'RECRUITER', 'ADMIN'],
+    example: 'CANDIDATE',
+  })
+  role: Role;
 
   @ApiProperty({ example: true })
   active: boolean;

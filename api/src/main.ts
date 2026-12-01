@@ -40,6 +40,12 @@ async function bootstrap() {
   // Exception Filter to transform response when Error
   app.useGlobalFilters(new HttpExceptionFilter());
 
+  // enableCors
+  app.enableCors({
+    origin: 'http://localhost:5173',
+    credentials: true,
+  });
+
   await app.listen(process.env.PORT ?? 3000);
 }
 bootstrap();

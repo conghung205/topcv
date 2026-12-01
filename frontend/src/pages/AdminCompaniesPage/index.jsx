@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { useCompanies } from "@/hooks";
 import { Button } from "../../components/ui/button";
 import { Badge } from "../../components/ui/badge";
 import {
@@ -17,8 +16,9 @@ import {
     X,
     CheckCircle2,
     ChevronLeft,
-    ChevronRight
+    ChevronRight,
 } from "lucide-react";
+import { useCompanies } from "@/modules/company/hooks/useCompanies";
 
 export default function AdminCompaniesPage() {
     const [page, setPage] = useState(1);
@@ -28,7 +28,7 @@ export default function AdminCompaniesPage() {
 
     const { data: res, isLoading: loading } = useCompanies({
         page,
-        keyword: searchKeyword.trim() || undefined
+        keyword: searchKeyword.trim() || undefined,
     });
 
     const companies = res?.data || [];
@@ -48,13 +48,16 @@ export default function AdminCompaniesPage() {
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                         <div>
                             <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-400 text-xs font-semibold mb-2 border border-emerald-500/30">
-                                <ShieldCheck className="size-3.5" /> Quản trị viên TopCV
+                                <ShieldCheck className="size-3.5" /> Quản trị
+                                viên TopCV
                             </div>
                             <h1 className="text-2xl sm:text-3xl font-black tracking-tight">
                                 Danh sách Doanh Nghiệp & Nhà Tuyển Dụng
                             </h1>
                             <p className="text-xs sm:text-sm text-gray-300 mt-1">
-                                Quản lý, kiểm duyệt thông tin pháp lý (Mã số thuế, Giám đốc, Tên quốc tế, Liên hệ) của tất cả doanh nghiệp đăng ký.
+                                Quản lý, kiểm duyệt thông tin pháp lý (Mã số
+                                thuế, Giám đốc, Tên quốc tế, Liên hệ) của tất cả
+                                doanh nghiệp đăng ký.
                             </p>
                         </div>
 
@@ -63,13 +66,17 @@ export default function AdminCompaniesPage() {
                                 to="/employer/register"
                                 className="px-4 py-2.5 rounded-xl bg-primary hover:bg-primary/90 text-white text-xs font-bold shadow-md transition flex items-center gap-1.5"
                             >
-                                <Building2 className="size-4" /> Đăng ký doanh nghiệp mới
+                                <Building2 className="size-4" /> Đăng ký doanh
+                                nghiệp mới
                             </Link>
                         </div>
                     </div>
 
                     {/* Search Bar */}
-                    <form onSubmit={handleSearchSubmit} className="pt-2 flex flex-col sm:flex-row gap-2.5 max-w-xl">
+                    <form
+                        onSubmit={handleSearchSubmit}
+                        className="pt-2 flex flex-col sm:flex-row gap-2.5 max-w-xl"
+                    >
                         <div className="relative flex-1">
                             <Search className="absolute left-3.5 top-3 size-4 text-gray-400" />
                             <input
@@ -95,16 +102,28 @@ export default function AdminCompaniesPage() {
                 {/* Stats row */}
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <div className="bg-white p-5 rounded-2xl border border-gray-200/80 shadow-xs">
-                        <p className="text-xs font-normal text-gray-700">Tổng doanh nghiệp</p>
-                        <p className="text-2xl font-medium text-gray-900 mt-1">{total}</p>
+                        <p className="text-xs font-normal text-gray-700">
+                            Tổng doanh nghiệp
+                        </p>
+                        <p className="text-2xl font-medium text-gray-900 mt-1">
+                            {total}
+                        </p>
                     </div>
                     <div className="bg-white p-5 rounded-2xl border border-gray-200/80 shadow-xs">
-                        <p className="text-xs font-normal text-gray-700">Đã kích hoạt tài khoản</p>
-                        <p className="text-2xl font-medium text-gray-900 mt-1">{total}</p>
+                        <p className="text-xs font-normal text-gray-700">
+                            Đã kích hoạt tài khoản
+                        </p>
+                        <p className="text-2xl font-medium text-gray-900 mt-1">
+                            {total}
+                        </p>
                     </div>
                     <div className="bg-white p-5 rounded-2xl border border-gray-200/80 shadow-xs">
-                        <p className="text-xs font-normal text-gray-700">Trạng thái hồ sơ MST</p>
-                        <p className="text-2xl font-medium text-gray-900 mt-1">100% Khớp pháp lý</p>
+                        <p className="text-xs font-normal text-gray-700">
+                            Trạng thái hồ sơ MST
+                        </p>
+                        <p className="text-2xl font-medium text-gray-900 mt-1">
+                            100% Khớp pháp lý
+                        </p>
                     </div>
                 </div>
 
@@ -112,35 +131,54 @@ export default function AdminCompaniesPage() {
                 <div className="bg-white rounded-3xl border border-gray-200/80 shadow-xs overflow-hidden">
                     <div className="p-5 border-b border-gray-100 flex items-center justify-between">
                         <h2 className="text-sm font-bold text-gray-900 flex items-center gap-2">
-                            <Building2 className="size-4 text-primary" /> Bảng thông tin pháp lý doanh nghiệp
+                            <Building2 className="size-4 text-primary" /> Bảng
+                            thông tin pháp lý doanh nghiệp
                         </h2>
                         <span className="text-xs text-gray-500">
-                            Hiển thị <strong>{companies.length}</strong> / <strong>{total}</strong> công ty
+                            Hiển thị <strong>{companies.length}</strong> /{" "}
+                            <strong>{total}</strong> công ty
                         </span>
                     </div>
 
                     {loading ? (
                         <div className="py-20 flex flex-col items-center justify-center gap-3">
                             <Loader2 className="size-8 animate-spin text-primary" />
-                            <p className="text-xs text-gray-500 font-medium">Đang tải danh sách công ty...</p>
+                            <p className="text-xs text-gray-500 font-medium">
+                                Đang tải danh sách công ty...
+                            </p>
                         </div>
                     ) : companies.length > 0 ? (
                         <div className="overflow-x-auto">
                             <table className="w-full text-left text-xs text-gray-700">
                                 <thead className="bg-gray-50/80 text-gray-500 font-bold uppercase tracking-wider text-[11px] border-b border-gray-200">
                                     <tr>
-                                        <th className="px-5 py-3.5">Mã số thuế</th>
-                                        <th className="px-5 py-3.5">Tên công ty & Tên quốc tế</th>
-                                        <th className="px-5 py-3.5">Người đại diện / GĐ</th>
-                                        <th className="px-5 py-3.5">Số điện thoại</th>
-                                        <th className="px-5 py-3.5">Email liên hệ</th>
+                                        <th className="px-5 py-3.5">
+                                            Mã số thuế
+                                        </th>
+                                        <th className="px-5 py-3.5">
+                                            Tên công ty & Tên quốc tế
+                                        </th>
+                                        <th className="px-5 py-3.5">
+                                            Người đại diện / GĐ
+                                        </th>
+                                        <th className="px-5 py-3.5">
+                                            Số điện thoại
+                                        </th>
+                                        <th className="px-5 py-3.5">
+                                            Email liên hệ
+                                        </th>
                                         <th className="px-5 py-3.5">Trụ sở</th>
-                                        <th className="px-5 py-3.5 text-right">Thao tác</th>
+                                        <th className="px-5 py-3.5 text-right">
+                                            Thao tác
+                                        </th>
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y divide-gray-100">
                                     {companies.map((comp) => (
-                                        <tr key={comp.id} className="hover:bg-emerald-50/30 transition">
+                                        <tr
+                                            key={comp.id}
+                                            className="hover:bg-emerald-50/30 transition"
+                                        >
                                             {/* MST */}
                                             <td className="px-5 py-4 font-mono font-bold text-emerald-800 whitespace-nowrap">
                                                 {comp.tax_code}
@@ -148,10 +186,19 @@ export default function AdminCompaniesPage() {
 
                                             {/* Company Name & International Name */}
                                             <td className="px-5 py-4 max-w-xs">
-                                                <p className="font-bold text-gray-900 leading-snug">{comp.company_name}</p>
+                                                <p className="font-bold text-gray-900 leading-snug">
+                                                    {comp.company_name}
+                                                </p>
                                                 {comp.international_name && (
-                                                    <p className="text-[11px] text-gray-400 font-medium mt-0.5 truncate" title={comp.international_name}>
-                                                        {comp.international_name}
+                                                    <p
+                                                        className="text-[11px] text-gray-400 font-medium mt-0.5 truncate"
+                                                        title={
+                                                            comp.international_name
+                                                        }
+                                                    >
+                                                        {
+                                                            comp.international_name
+                                                        }
                                                     </p>
                                                 )}
                                                 {comp.short_name && (
@@ -163,12 +210,16 @@ export default function AdminCompaniesPage() {
 
                                             {/* Director */}
                                             <td className="px-5 py-4 font-semibold text-gray-800 whitespace-nowrap">
-                                                {comp.director || "Chưa cập nhật"}
+                                                {comp.director ||
+                                                    "Chưa cập nhật"}
                                             </td>
 
                                             {/* Phone */}
                                             <td className="px-5 py-4 whitespace-nowrap font-medium text-gray-700">
-                                                <a href={`tel:${comp.phone_number}`} className="hover:text-primary flex items-center gap-1">
+                                                <a
+                                                    href={`tel:${comp.phone_number}`}
+                                                    className="hover:text-primary flex items-center gap-1"
+                                                >
                                                     <Phone className="size-3 text-gray-400" />
                                                     {comp.phone_number}
                                                 </a>
@@ -176,25 +227,37 @@ export default function AdminCompaniesPage() {
 
                                             {/* Email */}
                                             <td className="px-5 py-4 whitespace-nowrap font-medium text-gray-700">
-                                                <a href={`mailto:${comp.email}`} className="hover:text-primary flex items-center gap-1">
+                                                <a
+                                                    href={`mailto:${comp.email}`}
+                                                    className="hover:text-primary flex items-center gap-1"
+                                                >
                                                     <Mail className="size-3 text-gray-400" />
                                                     {comp.email}
                                                 </a>
                                             </td>
 
                                             {/* Headquarters */}
-                                            <td className="px-5 py-4 max-w-[220px] truncate text-gray-600" title={comp.headquarters_address}>
-                                                {comp.headquarters_address || "Chưa có địa chỉ"}
+                                            <td
+                                                className="px-5 py-4 max-w-[220px] truncate text-gray-600"
+                                                title={
+                                                    comp.headquarters_address
+                                                }
+                                            >
+                                                {comp.headquarters_address ||
+                                                    "Chưa có địa chỉ"}
                                             </td>
 
                                             {/* Action */}
                                             <td className="px-5 py-4 text-right whitespace-nowrap">
                                                 <button
                                                     type="button"
-                                                    onClick={() => setSelectedCompany(comp)}
+                                                    onClick={() =>
+                                                        setSelectedCompany(comp)
+                                                    }
                                                     className="px-3 py-1.5 rounded-lg bg-gray-100 hover:bg-emerald-100 text-gray-700 hover:text-emerald-800 text-xs font-semibold transition inline-flex items-center gap-1 cursor-pointer"
                                                 >
-                                                    <Eye className="size-3.5" /> Chi tiết
+                                                    <Eye className="size-3.5" />{" "}
+                                                    Chi tiết
                                                 </button>
                                             </td>
                                         </tr>
@@ -211,7 +274,9 @@ export default function AdminCompaniesPage() {
                     {/* Pagination */}
                     {total > 20 && (
                         <div className="p-4 border-t border-gray-100 flex items-center justify-between text-xs text-gray-500">
-                            <span>Trang {page} / {Math.ceil(total / 20)}</span>
+                            <span>
+                                Trang {page} / {Math.ceil(total / 20)}
+                            </span>
                             <div className="flex items-center gap-1">
                                 <Button
                                     variant="outline"
@@ -248,8 +313,12 @@ export default function AdminCompaniesPage() {
                                     <Building2 className="size-5 text-primary" />
                                 </div>
                                 <div>
-                                    <h3 className="text-base font-medium leading-tight">Hồ sơ pháp lý doanh nghiệp</h3>
-                                    <p className="text-xs text-gray-500 font-mono mt-0.5">MST: {selectedCompany.tax_code}</p>
+                                    <h3 className="text-base font-medium leading-tight">
+                                        Hồ sơ pháp lý doanh nghiệp
+                                    </h3>
+                                    <p className="text-xs text-gray-500 font-mono mt-0.5">
+                                        MST: {selectedCompany.tax_code}
+                                    </p>
                                 </div>
                             </div>
                             <button
@@ -265,25 +334,38 @@ export default function AdminCompaniesPage() {
                             {/* Main legal info */}
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-gray-50 p-4 rounded-2xl border border-gray-100">
                                 <div>
-                                    <p className="text-gray-400 font-medium">Tên công ty tiếng Việt</p>
-                                    <p className="font-bold text-gray-900 mt-0.5 text-sm">{selectedCompany.company_name}</p>
-                                </div>
-                                <div>
-                                    <p className="text-gray-400 font-medium">Tên quốc tế (International Name)</p>
-                                    <p className="font-semibold text-gray-900 mt-0.5">
-                                        {selectedCompany.international_name || "Chưa khai báo"}
+                                    <p className="text-gray-400 font-medium">
+                                        Tên công ty tiếng Việt
+                                    </p>
+                                    <p className="font-bold text-gray-900 mt-0.5 text-sm">
+                                        {selectedCompany.company_name}
                                     </p>
                                 </div>
                                 <div>
-                                    <p className="text-gray-400 font-medium">Tên viết tắt / Thương hiệu</p>
+                                    <p className="text-gray-400 font-medium">
+                                        Tên quốc tế (International Name)
+                                    </p>
                                     <p className="font-semibold text-gray-900 mt-0.5">
-                                        {selectedCompany.short_name || "Chưa khai báo"}
+                                        {selectedCompany.international_name ||
+                                            "Chưa khai báo"}
                                     </p>
                                 </div>
                                 <div>
-                                    <p className="text-gray-400 font-medium">Người đại diện pháp luật / Giám đốc</p>
+                                    <p className="text-gray-400 font-medium">
+                                        Tên viết tắt / Thương hiệu
+                                    </p>
+                                    <p className="font-semibold text-gray-900 mt-0.5">
+                                        {selectedCompany.short_name ||
+                                            "Chưa khai báo"}
+                                    </p>
+                                </div>
+                                <div>
+                                    <p className="text-gray-400 font-medium">
+                                        Người đại diện pháp luật / Giám đốc
+                                    </p>
                                     <p className="font-bold text-emerald-700 mt-0.5 text-sm">
-                                        {selectedCompany.director || "Chưa khai báo"}
+                                        {selectedCompany.director ||
+                                            "Chưa khai báo"}
                                     </p>
                                 </div>
                             </div>
@@ -293,16 +375,24 @@ export default function AdminCompaniesPage() {
                                 <div className="p-3.5 rounded-2xl border border-gray-100 flex items-center gap-3">
                                     <Phone className="size-4 text-primary shrink-0" />
                                     <div>
-                                        <p className="text-[11px] text-gray-400">Số điện thoại liên hệ</p>
-                                        <p className="font-bold text-gray-900">{selectedCompany.phone_number}</p>
+                                        <p className="text-[11px] text-gray-400">
+                                            Số điện thoại liên hệ
+                                        </p>
+                                        <p className="font-bold text-gray-900">
+                                            {selectedCompany.phone_number}
+                                        </p>
                                     </div>
                                 </div>
 
                                 <div className="p-3.5 rounded-2xl border border-gray-100 flex items-center gap-3">
                                     <Mail className="size-4 text-primary shrink-0" />
                                     <div>
-                                        <p className="text-[11px] text-gray-400">Email doanh nghiệp</p>
-                                        <p className="font-bold text-gray-900">{selectedCompany.email}</p>
+                                        <p className="text-[11px] text-gray-400">
+                                            Email doanh nghiệp
+                                        </p>
+                                        <p className="font-bold text-gray-900">
+                                            {selectedCompany.email}
+                                        </p>
                                     </div>
                                 </div>
                             </div>
@@ -312,9 +402,12 @@ export default function AdminCompaniesPage() {
                                 <div className="p-3.5 rounded-2xl border border-gray-100 flex items-start gap-3">
                                     <MapPin className="size-4 text-primary shrink-0 mt-0.5" />
                                     <div>
-                                        <p className="text-[11px] text-gray-400">Địa chỉ trụ sở chính</p>
+                                        <p className="text-[11px] text-gray-400">
+                                            Địa chỉ trụ sở chính
+                                        </p>
                                         <p className="font-medium text-gray-900 leading-relaxed">
-                                            {selectedCompany.headquarters_address || "Chưa cập nhật"}
+                                            {selectedCompany.headquarters_address ||
+                                                "Chưa cập nhật"}
                                         </p>
                                     </div>
                                 </div>
@@ -323,14 +416,17 @@ export default function AdminCompaniesPage() {
                                     <div className="p-3.5 rounded-2xl border border-gray-100 flex items-center gap-3">
                                         <Globe className="size-4 text-primary shrink-0" />
                                         <div>
-                                            <p className="text-[11px] text-gray-400">Website chính thức</p>
+                                            <p className="text-[11px] text-gray-400">
+                                                Website chính thức
+                                            </p>
                                             <a
                                                 href={selectedCompany.website}
                                                 target="_blank"
                                                 rel="noreferrer"
                                                 className="text-primary font-semibold hover:underline flex items-center gap-1"
                                             >
-                                                {selectedCompany.website} <ExternalLink className="size-3" />
+                                                {selectedCompany.website}{" "}
+                                                <ExternalLink className="size-3" />
                                             </a>
                                         </div>
                                     </div>
@@ -340,9 +436,12 @@ export default function AdminCompaniesPage() {
                             {/* Verification status */}
                             <div className="pt-2 flex items-center justify-between border-t border-gray-100">
                                 <div className="flex items-center gap-2">
-                                    <span className="text-gray-500 font-medium">Trạng thái xác thực:</span>
+                                    <span className="text-gray-500 font-medium">
+                                        Trạng thái xác thực:
+                                    </span>
                                     <Badge className="bg-emerald-100 text-primary hover:bg-emerald-100 font-bold text-[11px]">
-                                        <CheckCircle2 className="size-3 mr-1" /> Doanh nghiệp đã đăng ký hợp lệ
+                                        <CheckCircle2 className="size-3 mr-1" />{" "}
+                                        Doanh nghiệp đã đăng ký hợp lệ
                                     </Badge>
                                 </div>
 

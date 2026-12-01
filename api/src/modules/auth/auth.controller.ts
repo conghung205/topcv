@@ -1,4 +1,12 @@
-import { Body, Controller, HttpCode, Post } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  Post,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
 import { AuthService } from './auth.service';
 import { LoginDto, LoginResponseDto } from './dto/login.dto';
 import {
@@ -21,6 +29,10 @@ import {
   VerifyEmailDto,
   VerifyEmailResponseDto,
 } from './dto/verifyEmail.dto';
+import { JwtAuthGuard } from './guards/jwtAuth.guard';
+import type { AuthenticatedRequest } from './type';
+import { AuthMeResponseDto } from './dto/authMe.dto';
+import { ApiSuccessResponse } from '../../common/decorators/apiSuccessResponse';
 
 @ApiTags('auth')
 @Controller('auth')
@@ -91,5 +103,13 @@ export class AuthController {
   @ResponseMessage('Verification email requested successfully')
   resendVerificationEmail(@Body() dto: ResendVerificationEmailDto) {
     return this.authService.resendVerificationEmail(dto);
+  }
+
+  // get me
+  @ApiSuccessResponse(AuthMeResponseDto, 'Get user successfully')
+  @Get('me')
+  @UseGuards(JwtAuthGuard)
+  getAuthMe(@Req() req: AuthenticatedRequest) {
+    return this.authService.getAuthMe(req.user.sub);
   }
 }

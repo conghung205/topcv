@@ -1,8 +1,5 @@
 import { useState, useRef } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
-import { useCandidateAuth } from "../../stores/useCandidateAuthStore";
-import candidateService from "../../services/candidateService";
-import Toast from "../../components/ui/toast";
 import { Button } from "../../components/ui/button";
 
 // TopCV Authentic Components
@@ -21,9 +18,13 @@ import {
     ZoomIn,
     ZoomOut,
 } from "lucide-react";
+import { cvService } from "@/modules/cv/services/cvService";
+import { useAuthStore } from "@/modules/auth/stores/useAuthStore";
 
 export default function CVBuilderPage() {
-    const { isAuthenticated, user } = useCandidateAuth();
+    const user = useAuthStore((state) => state.user);
+    const isAuthenticated = !!user;
+
     const navigate = useNavigate();
     const location = useLocation();
     const fileInputRef = useRef(null);
@@ -84,31 +85,17 @@ export default function CVBuilderPage() {
     }));
 
     const [isSaving, setIsSaving] = useState(false);
-    const [toast, setToast] = useState(() => ({
-        message: location.state?.editCv
-            ? "Đã tải dữ liệu CV để tiếp tục chỉnh sửa!"
-            : "",
-        type: "success",
-    }));
 
     // Handle Upload Avatar
     const handleAvatarFileChange = (e) => {
         const file = e.target.files?.[0];
         if (file) {
             if (file.size > 5 * 1024 * 1024) {
-                setToast({
-                    message: "Vui lòng chọn ảnh nhỏ hơn 5MB",
-                    type: "warning",
-                });
                 return;
             }
             const reader = new FileReader();
             reader.onload = () => {
                 setCvData((prev) => ({ ...prev, avatar: reader.result }));
-                setToast({
-                    message: "Đã tải ảnh đại diện thành công!",
-                    type: "success",
-                });
             };
             reader.readAsDataURL(file);
         }
@@ -121,19 +108,14 @@ export default function CVBuilderPage() {
     // Save or Update CV to FastAPI Backend / LocalStorage
     const handleSaveCv = async () => {
         if (!isAuthenticated) {
-            navigate("/login", { state: { from: { pathname: location.pathname } } });
-            setToast({
-                message: "Vui lòng đăng nhập để lưu CV của bạn.",
-                type: "warning",
+            navigate("/login", {
+                state: { from: { pathname: location.pathname } },
             });
+
             return;
         }
 
         if (!cvData.full_name.trim()) {
-            setToast({
-                message: "Vui lòng nhập họ và tên của bạn.",
-                type: "error",
-            });
             return;
         }
 
@@ -150,27 +132,15 @@ export default function CVBuilderPage() {
             };
 
             // Gọi API backend POST /candidate/cvs có sẵn
-            const res = await candidateService.createCv(
+            const res = await cvService.createCv(
                 { ...payload, id: cvData.id },
                 user?.id,
             );
             if (res?.cv_id) {
                 setCvData((prev) => ({ ...prev, id: res.cv_id }));
             }
-            setToast({
-                message: "Đã lưu CV thành công",
-                type: "success",
-            });
         } catch (err) {
-            const errorMsg =
-                err.response?.data?.detail ||
-                err.response?.data?.message ||
-                err.message ||
-                "Lưu CV thất bại. Vui lòng thử lại.";
-            setToast({
-                message: errorMsg,
-                type: "error",
-            });
+            console.log(err);
         } finally {
             setIsSaving(false);
         }
@@ -265,7 +235,13 @@ export default function CVBuilderPage() {
                         </span>
                     </div>
                     <button
-                        onClick={() => navigate("/login", { state: { from: { pathname: location.pathname } } })}
+                        onClick={() =>
+                            navigate("/login", {
+                                state: {
+                                    from: { pathname: location.pathname },
+                                },
+                            })
+                        }
                         className="text-xs text-amber-700 font-bold hover:underline cursor-pointer"
                     >
                         Đăng nhập ngay
@@ -350,13 +326,6 @@ export default function CVBuilderPage() {
             </div>
 
             {/* Toast Feedback */}
-            {toast.message && (
-                <Toast
-                    message={toast.message}
-                    type={toast.type}
-                    onClose={() => setToast({ message: "", type: "success" })}
-                />
-            )}
         </div>
     );
 }
