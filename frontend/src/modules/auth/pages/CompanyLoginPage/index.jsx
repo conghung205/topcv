@@ -4,7 +4,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { employerLoginSchema } from "../../schemas/authSchemas";
 import { Eye, EyeOff, Loader2, Lock, Mail } from "lucide-react";
-import RightCampaignBanner from "@/components/Company/RightCampaignBanner";
+import RightCampaignBanner from "@/modules/auth/components/AuthBanner";
 import { useLoginCompany } from "@/modules/auth/hooks/useAuth";
 
 function FieldError({ message }) {

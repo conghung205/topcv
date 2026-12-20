@@ -8,6 +8,7 @@ import { AuthModule } from '../auth/auth.module';
 import { CompanyAddressEntity } from './companyAddress.entity';
 import { WardEntity } from '../province/ward.entity';
 import { CloudinaryModule } from '../cloudinary/cloudinary.module';
+import { RecruiterEntity } from '../recruiter/recruiter.entity';
 
 @Module({
   imports: [
@@ -16,6 +17,7 @@ import { CloudinaryModule } from '../cloudinary/cloudinary.module';
       UserEntity,
       CompanyAddressEntity,
       WardEntity,
+      RecruiterEntity,
     ]),
     AuthModule,
     CloudinaryModule,

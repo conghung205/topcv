@@ -10,6 +10,7 @@ import { RefreshTokenEntity } from './refreshToken.entity';
 import { JwtModule } from '@nestjs/jwt';
 import { RedisModule } from '../redis/redis.module';
 import { MailModule } from '../mail/mail.module';
+import { RecruiterEntity } from '../recruiter/recruiter.entity';
 
 @Module({
   imports: [
@@ -30,6 +31,7 @@ import { MailModule } from '../mail/mail.module';
       CompanyEntity,
       CompanyAddressEntity,
       RefreshTokenEntity,
+      RecruiterEntity,
     ]),
     RedisModule,
     MailModule,

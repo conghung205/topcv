@@ -10,10 +10,20 @@ export class MailProducer {
   ) {}
 
   async addEmail(to: string, subject: string, html: string) {
-    await this.mailQueue.add('send-email', {
-      to,
-      subject,
-      html,
-    });
+    await this.mailQueue.add(
+      'send-email',
+      {
+        to,
+        subject,
+        html,
+      },
+      {
+        attempts: 3,
+        backoff: {
+          type: 'exponential',
+          delay: 3_000,
+        },
+      },
+    );
   }
 }

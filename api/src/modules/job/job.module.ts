@@ -11,6 +11,7 @@ import { JobAddressEntity } from './entity/jobAddress.entity';
 import { CandidateEntity } from '../candidate/candidate.entity';
 import { JobApplicationEntity } from '../jobApplication/jobApplication.entity';
 import { SavedJobEntity } from '../saveJob/savedJob.entity';
+import { RecruiterEntity } from '../recruiter/recruiter.entity';
 
 @Module({
   imports: [
@@ -23,6 +24,7 @@ import { SavedJobEntity } from '../saveJob/savedJob.entity';
       CandidateEntity,
       JobApplicationEntity,
       SavedJobEntity,
+      RecruiterEntity,
     ]),
     AuthModule,
   ],

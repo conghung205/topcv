@@ -25,7 +25,24 @@ export class CompanyAddressResponseDto {
   address_detail: string | null;
 }
 
-export class CompanyGetMeResponseDto {
+export class CompanyRecruiterResponseDto {
+  @ApiProperty({ example: '1' })
+  id: string;
+
+  @ApiProperty({ example: 'Nguyen Van A' })
+  name: string;
+
+  @ApiProperty({ example: '0987654321' })
+  phone: string;
+
+  @ApiProperty()
+  gender: string;
+
+  @ApiProperty({ example: 'OWNER' })
+  company_role: string;
+}
+
+export class CompanyResponseDto {
   @ApiProperty({ example: '1' })
   id: string;
   @ApiProperty({ example: '10002283' })
@@ -44,11 +61,21 @@ export class CompanyGetMeResponseDto {
   website: string;
   @ApiProperty({ example: 5 })
   rate: number;
+  @ApiProperty({ example: 'https://example.com/avatar.png', nullable: true })
+  image: string | null;
   @ApiProperty()
   created_at: Date;
 
   @ApiProperty({ type: () => [CompanyAddressResponseDto] })
   addresses: CompanyAddressResponseDto[];
+}
+
+export class CompanyGetMeResponseDto {
+  @ApiProperty({ type: () => CompanyRecruiterResponseDto })
+  recruiter: CompanyRecruiterResponseDto;
+
+  @ApiProperty({ type: () => CompanyResponseDto })
+  company: CompanyResponseDto;
 }
 
 export class UpdateCompanyAddressDto {

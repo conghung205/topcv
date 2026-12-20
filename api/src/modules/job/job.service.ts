@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -18,6 +19,7 @@ import { JobAddressEntity } from './entity/jobAddress.entity';
 import { CandidateEntity } from '../candidate/candidate.entity';
 import { JobApplicationEntity } from '../jobApplication/jobApplication.entity';
 import { SavedJobEntity } from '../saveJob/savedJob.entity';
+import { RecruiterEntity } from '../recruiter/recruiter.entity';
 
 @Injectable()
 export class JobService {
@@ -36,9 +38,117 @@ export class JobService {
     private readonly jobApplicationRepository: Repository<JobApplicationEntity>,
     @InjectRepository(SavedJobEntity)
     private readonly savedJobRepository: Repository<SavedJobEntity>,
+    @InjectRepository(RecruiterEntity)
+    private readonly recruiterRepository: Repository<RecruiterEntity>,
 
     private readonly dataSource: DataSource,
   ) {}
+
+  // validateSalaryRange
+  private validateSalaryRange(min?: number | null, max?: number | null): void {
+    if (min != null && max != null && min > max) {
+      throw new BadRequestException(
+        'The minimum wage must be less than or equal to the maximum wage.',
+      );
+    }
+  }
+
+  // findJobDetail
+  private async findJobDetail(
+    jobId: string,
+    userId: string | undefined,
+    companyId?: string | undefined,
+  ) {
+    let application: JobApplicationEntity | null = null;
+    let hasSaved = false;
+
+    if (userId) {
+      const candidate = await this.candidateRepository.findOneBy({
+        user_id: userId,
+        deleted_at: IsNull(),
+      });
+
+      if (candidate) {
+        application = await this.jobApplicationRepository.findOneBy({
+          job_id: jobId,
+          candidate_id: candidate.id,
+          status: Not(In(['WITHDRAWN', 'REJECTED'])),
+        });
+
+        hasSaved = await this.savedJobRepository.existsBy({
+          candidate_id: candidate.id,
+          job_id: jobId,
+          deleted_at: IsNull(),
+        });
+      }
+    }
+
+    const query = await this.jobRepository
+      .createQueryBuilder('job')
+      .innerJoin('job.company', 'company', 'company.deleted_at IS NULL')
+      .innerJoin('job.category', 'category', 'category.deleted_at IS NULL')
+      .leftJoin('job.jobAddresses', 'address', 'address.deleted_at IS NULL')
+      .leftJoin(
+        'address.companyAddress',
+        'companyAddress',
+        'companyAddress.deleted_at IS NULL',
+      )
+      .leftJoin('companyAddress.ward', 'ward')
+      .leftJoin('province', 'province', 'province.id = ward.province_id')
+      .select([
+        'job.id AS id',
+        'job.title AS title',
+        'job.description AS description',
+        'job.requirement AS requirement',
+        'job.benefit AS benefit',
+        'job.experience AS experience',
+        'job.due_date AS due_date',
+        'job.min_salary AS min_salary',
+        'job.max_salary AS max_salary',
+        'job.qualification AS qualification',
+        'job.work_type AS work_type',
+        'job.working_time AS working_time',
+        'job.created_at AS created_at',
+        'company.name AS company_name',
+        'category.name AS category_name',
+        `json_agg(
+          json_build_object(
+            'company_address_id', CAST("companyAddress"."id" AS text),
+            'address_detail', "companyAddress"."address_detail",
+            'ward_name', ward.name,
+            'province_name', province.name
+          )
+        ) FILTER (WHERE "companyAddress"."id" IS NOT NULL) AS "jobAddresses"`,
+      ])
+      .where('job.id = :jobId', { jobId })
+      .andWhere('job.deleted_at IS NULL')
+      .andWhere('company.active = true')
+      .groupBy('job.id')
+      .addGroupBy('company.id')
+      .addGroupBy('category.id');
+
+    if (companyId !== undefined) {
+      query.andWhere('job.company_id = :companyId', { companyId });
+    } else {
+      query.andWhere('job.active = true');
+    }
+
+    const job = await query.getRawOne();
+
+    if (!job) {
+      throw new NotFoundException('Job not found');
+    }
+
+    return {
+      items: {
+        ...job,
+        jobAddresses: job.jobAddresses ?? [],
+        has_applied: !!application,
+        application_id: application?.id ?? null,
+        has_saved: hasSaved,
+      },
+    };
+  }
 
   // get many
   async getJobs(
@@ -64,7 +174,9 @@ export class JobService {
       .createQueryBuilder('job')
       .innerJoin('job.company', 'company', 'company.deleted_at IS NULL')
       .innerJoin('job.category', 'category', 'category.deleted_at IS NULL')
-      .where('job.deleted_at IS NULL');
+      .where('job.deleted_at IS NULL')
+      .andWhere('job.active = true')
+      .andWhere('company.active = true');
 
     if (savedByCandidateId) {
       baseQuery.innerJoin(
@@ -153,96 +265,28 @@ export class JobService {
 
   // get one
   async getJob(jobId: string, userId: string | undefined) {
-    let application: JobApplicationEntity | null = null;
-    let hasSaved = false;
-
-    if (userId) {
-      const candidate = await this.candidateRepository.findOneBy({
-        user_id: userId,
-        deleted_at: IsNull(),
-      });
-
-      if (candidate) {
-        application = await this.jobApplicationRepository.findOneBy({
-          job_id: jobId,
-          candidate_id: candidate.id,
-          status: Not(In(['WITHDRAWN', 'REJECTED'])),
-        });
-
-        hasSaved = await this.savedJobRepository.existsBy({
-          candidate_id: candidate.id,
-          job_id: jobId,
-          deleted_at: IsNull(),
-        });
-      }
-    }
-
-    const job = await this.jobRepository
-      .createQueryBuilder('job')
-      .innerJoin('job.company', 'company', 'company.deleted_at IS NULL')
-      .innerJoin('job.category', 'category', 'category.deleted_at IS NULL')
-      .leftJoin('job.jobAddresses', 'address', 'address.deleted_at IS NULL')
-      .leftJoin(
-        'address.companyAddress',
-        'companyAddress',
-        'companyAddress.deleted_at IS NULL',
-      )
-      .leftJoin('companyAddress.ward', 'ward')
-      .leftJoin('province', 'province', 'province.id = ward.province_id')
-      .select([
-        'job.id AS id',
-        'job.title AS title',
-        'job.description AS description',
-        'job.requirement AS requirement',
-        'job.benefit AS benefit',
-        'job.experience AS experience',
-        'job.due_date AS due_date',
-        'job.min_salary AS min_salary',
-        'job.max_salary AS max_salary',
-        'job.qualification AS qualification',
-        'job.work_type AS work_type',
-        'job.working_time AS working_time',
-        'job.created_at AS created_at',
-        'company.name AS company_name',
-        'category.name AS category_name',
-        `json_agg(
-          json_build_object(
-            'company_address_id', CAST("companyAddress"."id" AS text),
-            'address_detail', "companyAddress"."address_detail",
-            'ward_name', ward.name,
-            'province_name', province.name
-          )
-        ) FILTER (WHERE "companyAddress"."id" IS NOT NULL) AS "jobAddresses"`,
-      ])
-      .where('job.id = :jobId', { jobId })
-      .andWhere('job.deleted_at IS NULL')
-      .groupBy('job.id')
-      .addGroupBy('company.id')
-      .addGroupBy('category.id')
-      .getRawOne();
-
-    if (!job) {
-      throw new NotFoundException('Job not found');
-    }
-
-    return {
-      items: {
-        ...job,
-        jobAddresses: job.jobAddresses ?? [],
-        has_applied: !!application,
-        application_id: application?.id ?? null,
-        has_saved: hasSaved,
-      },
-    };
+    return this.findJobDetail(jobId, userId);
   }
 
   // create job
   async createJob(userId: string, dto: CreateJobDto) {
+    // validateSalaryRange
+    this.validateSalaryRange(dto.min_salary, dto.max_salary);
+
     const { company_address_ids, ...jobFields } = dto;
     const companyAddressIds = Array.from(new Set(company_address_ids));
 
-    const company = await this.companyRepository.findOneBy({
+    const recruiter = await this.recruiterRepository.findOneBy({
       user_id: userId,
+      active: true,
+      deleted_at: IsNull(),
+    });
+    if (!recruiter) throw new NotFoundException();
+
+    const company = await this.companyRepository.findOneBy({
+      id: recruiter.company_id,
+      active: true,
+      deleted_at: IsNull(),
     });
 
     if (!company) {
@@ -251,6 +295,7 @@ export class JobService {
 
     const category = await this.categoryRepository.findOneBy({
       id: dto.category_id,
+      active: true,
       deleted_at: IsNull(),
     });
 
@@ -309,23 +354,21 @@ export class JobService {
       }
     }
 
-    const company = await this.companyRepository.findOneBy({
+    // find company
+    const recruiter = await this.recruiterRepository.findOneBy({
       user_id: userId,
+      active: true,
+      deleted_at: IsNull(),
     });
+    if (!recruiter) throw new NotFoundException();
 
+    const company = await this.companyRepository.findOneBy({
+      id: recruiter.company_id,
+      active: true,
+      deleted_at: IsNull(),
+    });
     if (!company) {
       throw new NotFoundException('Company not found');
-    }
-
-    if (dto.category_id) {
-      const category = await this.categoryRepository.findOneBy({
-        id: dto.category_id,
-        deleted_at: IsNull(),
-      });
-
-      if (!category) {
-        throw new BadRequestException('Invalid category');
-      }
     }
 
     await this.dataSource.transaction(async (manager) => {
@@ -335,23 +378,30 @@ export class JobService {
         company_id: company.id,
         deleted_at: IsNull(),
       });
-
       if (!job) throw new NotFoundException();
 
-      // if hasJobChanges
-      if (hasJobChanges) {
-        await manager.update(
-          JobEntity,
-          {
-            id: jobId,
-            company_id: company.id,
-            deleted_at: IsNull(),
-          },
-          jobChanges,
-        );
+      // validateSalaryRange
+      this.validateSalaryRange(
+        dto.min_salary === undefined ? job.min_salary : dto.min_salary,
+        dto.max_salary === undefined ? job.max_salary : dto.max_salary,
+      );
+
+      // check category
+      if (
+        dto.category_id !== undefined &&
+        dto.category_id !== job.category_id
+      ) {
+        const category = await manager.findOneBy(CategoryEntity, {
+          id: dto.category_id,
+          active: true,
+          deleted_at: IsNull(),
+        });
+
+        if (!category) throw new BadRequestException('Invalid category');
       }
 
       // if has address
+      let hasAddressChanges = false;
       if (company_address_ids !== undefined) {
         const companyAddressIds = Array.from(new Set(company_address_ids));
         const matchedAddresses = await manager.findBy(CompanyAddressEntity, {
@@ -385,6 +435,9 @@ export class JobService {
           (row) => !companyAddressIds.includes(row.company_address_id),
         );
 
+        hasAddressChanges =
+          addressesToAdd.length > 0 || jobAddressRowsToRemove.length > 0;
+
         if (jobAddressRowsToRemove.length > 0) {
           await manager.update(
             JobAddressEntity,
@@ -407,18 +460,45 @@ export class JobService {
           );
         }
       }
+
+      // if has Changes
+      if (hasJobChanges || hasAddressChanges) {
+        await manager.update(
+          JobEntity,
+          {
+            id: jobId,
+            company_id: company.id,
+            deleted_at: IsNull(),
+          },
+          {
+            ...jobChanges,
+            modified_at: new Date(),
+            modified_by: userId,
+          },
+        );
+      }
     });
 
-    return this.getJob(jobId, userId);
+    return this.findJobDetail(jobId, userId, company.id);
   }
 
   // delete job
   async softDelete(jobId: string, userId: string) {
-    const company = await this.companyRepository.findOneBy({
+    // find company
+    const recruiter = await this.recruiterRepository.findOneBy({
       user_id: userId,
+      active: true,
       deleted_at: IsNull(),
     });
+    if (!recruiter) throw new NotFoundException();
+    if (!['OWNER', 'ADMIN'].includes(recruiter.company_role)) {
+      throw new ForbiddenException();
+    }
 
+    const company = await this.companyRepository.findOneBy({
+      id: recruiter.company_id,
+      deleted_at: IsNull(),
+    });
     if (!company) {
       throw new NotFoundException('Company not found');
     }

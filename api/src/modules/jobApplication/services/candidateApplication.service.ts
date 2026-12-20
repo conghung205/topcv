@@ -50,12 +50,22 @@ export class CandidateApplicationService {
     if (!cvVersion) throw new NotFoundException();
 
     // find job
-    const job = await this.jobRepository.findOneBy({
-      id: dto.job_id,
-      active: true,
-      deleted_at: IsNull(),
-    });
-    if (!job) throw new BadRequestException();
+    const job = await this.jobRepository
+      .createQueryBuilder('job')
+      .where('job.id = :jobId', { jobId: dto.job_id })
+      .andWhere('job.active = true')
+      .andWhere('job.deleted_at IS NULL')
+      .andWhere(
+        `(job.due_date IS NULL OR
+      job.due_date >= (CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Ho_Chi_Minh')::date)`,
+      )
+      .getOne();
+
+    if (!job) {
+      throw new BadRequestException(
+        'Job posting no longer accepting applications',
+      );
+    }
 
     // find candidateHasApplied
     const candidateHasApplied = await this.jobApplicationRepository.findOneBy({

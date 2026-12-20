@@ -12,6 +12,7 @@ import {
   ConflictException,
   ForbiddenException,
   Injectable,
+  Logger,
   NotFoundException,
   UnauthorizedException,
 } from '@nestjs/common';
@@ -35,6 +36,7 @@ import {
   VerifyEmailDto,
 } from './dto/verifyEmail.dto';
 import { verificationEmailTemplate } from '../mail/templates/verificationEmail.template';
+import { RecruiterEntity } from '../recruiter/recruiter.entity';
 
 @Injectable()
 export class AuthService {
@@ -80,6 +82,8 @@ export class AuthService {
   private getRefreshTokenExpiresAt(): Date {
     return new Date(Date.now() + this.ttlDays * 24 * 60 * 60 * 1000);
   }
+
+  private readonly logger = new Logger(AuthService.name);
 
   // send mail
   private async sendVerificationEmail(userId: string, email: string) {
@@ -130,7 +134,13 @@ export class AuthService {
     });
 
     // send verify email
-    await this.sendVerificationEmail(result.user_id, result.email);
+    try {
+      await this.sendVerificationEmail(result.user_id, result.email);
+    } catch {
+      this.logger.warn(
+        `Could not queue verification email for user ${result.user_id}`,
+      );
+    }
 
     return {
       ...result,
@@ -150,15 +160,21 @@ export class AuthService {
         role: 'RECRUITER',
       });
 
-      // create candidate
+      // create company
       const company = await manager.save(CompanyEntity, {
-        user_id: user.id,
-        tax: dto.tax,
-        name: dto.name,
-        name_eng: dto.name_eng,
-        email: dto.email,
-        phone: dto.phone,
+        tax: dto.tax_code,
+        name: dto.company_name,
+        name_eng: dto.company_name_eng,
         website: dto.website,
+      });
+
+      // create recruiter
+      const recruiter = await manager.save(RecruiterEntity, {
+        user_id: user.id,
+        company_id: company.id,
+        name: dto.recruiter_name,
+        phone: dto.recruiter_phone,
+        company_role: 'OWNER',
       });
 
       // address
@@ -170,15 +186,30 @@ export class AuthService {
 
       return {
         user_id: user.id,
-        company_id: company.id,
-        name: company.name,
         email: user.email,
-        phone: company.phone,
+        email_verified: false,
+        recruiter: {
+          id: recruiter.id,
+          name: recruiter.name,
+          phone: recruiter.phone,
+          company_role: recruiter.company_role,
+        },
+        company: {
+          id: company.id,
+          name: company.name,
+          phone: company.phone,
+        },
       };
     });
 
     // send verify email
-    await this.sendVerificationEmail(result.user_id, result.email);
+    try {
+      await this.sendVerificationEmail(result.user_id, result.email);
+    } catch {
+      this.logger.warn(
+        `Could not queue verification email for user ${result.user_id}`,
+      );
+    }
 
     return {
       ...result,

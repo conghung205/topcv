@@ -14,7 +14,11 @@ import { CompanyService } from './company.service';
 import type { AuthenticatedRequest } from '../auth/type';
 import { JwtAuthGuard } from '../auth/guards/jwtAuth.guard';
 import { ApiTags } from '@nestjs/swagger';
-import { CompanyGetMeResponseDto, UpdateCompanyDto } from './company.dto';
+import {
+  CompanyGetMeResponseDto,
+  CompanyResponseDto,
+  UpdateCompanyDto,
+} from './company.dto';
 import { ApiSuccessResponse } from '../../common/decorators/apiSuccessResponse';
 import { RoleGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/guards/roles.decorator';
@@ -39,7 +43,8 @@ export class CompanyController {
     return this.companyService.getMe(userId);
   }
 
-  @ApiSuccessResponse(CompanyGetMeResponseDto, 'Updated company successfully')
+  // update
+  @ApiSuccessResponse(CompanyResponseDto, 'Updated company successfully')
   @UseGuards(JwtAuthGuard, RoleGuard)
   @Roles('RECRUITER')
   @Patch('me')
@@ -59,7 +64,7 @@ export class CompanyController {
   )
   @UseGuards(JwtAuthGuard, RoleGuard)
   @Roles('RECRUITER')
-  @Post('me/avatar')
+  @Post('me/logo')
   @UseInterceptors(
     FileInterceptor('file', { limits: { fileSize: 5 * 1024 * 1024 } }),
   )

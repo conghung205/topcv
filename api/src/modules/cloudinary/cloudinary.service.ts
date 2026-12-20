@@ -57,4 +57,12 @@ export class CloudinaryService {
       attachment: false,
     });
   }
+
+  // deleteCv
+  async deleteCv(publicId: string) {
+    return cloudinary.uploader.destroy(publicId, {
+      resource_type: 'image',
+      type: 'authenticated',
+    });
+  }
 }

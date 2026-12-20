@@ -23,22 +23,15 @@ export class CompanyEntity extends BaseAppEntity {
   @Column({ type: 'text' })
   phone: string;
 
-  @Column({ type: 'text', nullable: true })
-  image?: string | null;
-
   @Column({ type: 'text' })
   website: string;
 
   @Column({ type: 'int' })
   rate: number;
 
-  @Column({ type: 'bigint' })
-  user_id: string;
+  @Column({ type: 'text', nullable: true })
+  image?: string | null;
 
   @OneToMany(() => CompanyAddressEntity, (address) => address.company)
   addresses: CompanyAddressEntity[];
-
-  @OneToOne(() => UserEntity)
-  @JoinColumn({ name: 'user_id' })
-  user: UserEntity;
 }

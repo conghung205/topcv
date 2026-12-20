@@ -2,6 +2,7 @@ import {
   BadRequestException,
   ForbiddenException,
   Injectable,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
 import { CloudinaryService } from '../cloudinary/cloudinary.service';
@@ -27,6 +28,9 @@ export class CvService {
     private readonly dataSource: DataSource,
   ) {}
 
+  private readonly logger = new Logger(CvService.name);
+
+  // checkCvAccess
   private async checkCvAccess(
     userId: string,
     role: Role,
@@ -52,8 +56,16 @@ export class CvService {
         )
         .innerJoin('job', 'job', 'job.id = application.job_id')
         .innerJoin('company', 'company', 'company.id = job.company_id')
-        .andWhere('company.user_id = :userId', { userId })
+        .innerJoin(
+          'recruiter',
+          'recruiter',
+          'recruiter.company_id = company.id',
+        )
+        .andWhere('recruiter.user_id = :userId', { userId })
+        .andWhere('recruiter.deleted_at IS NULL')
+        .andWhere('recruiter.active = true')
         .andWhere('company.deleted_at IS NULL')
+        .andWhere('application.deleted_at IS NULL')
         .andWhere('application.status != :status', {
           status: 'WITHDRAWN',
         });
@@ -284,31 +296,41 @@ export class CvService {
     // upload to cloudinary
     const upload = await this.cloudinaryService.uploadCv(file.buffer);
 
-    // update db
-    const result = await this.dataSource.transaction(async (manager) => {
-      const newCv = await manager.save(CvEntity, {
-        candidate_id: candidate.id,
-        title: file.originalname.replace(/\.pdf$/i, ''),
-        type: 'UPLOAD',
-        created_by: userId,
+    try {
+      // update db
+      const result = await this.dataSource.transaction(async (manager) => {
+        const newCv = await manager.save(CvEntity, {
+          candidate_id: candidate.id,
+          title: file.originalname.replace(/\.pdf$/i, ''),
+          type: 'UPLOAD',
+          created_by: userId,
+        });
+
+        const version = await manager.save(CvVersionEntity, {
+          cv_id: newCv.id,
+          version_number: 1,
+          file_name: file.originalname,
+          file_key: upload.public_id,
+          created_by: userId,
+        });
+
+        return {
+          cv_id: newCv.id,
+          cv_version_id: version.id,
+          file_name: version.file_name,
+        };
       });
 
-      const version = await manager.save(CvVersionEntity, {
-        cv_id: newCv.id,
-        version_number: 1,
-        file_name: file.originalname,
-        file_key: upload.public_id,
-        created_by: userId,
-      });
+      return result;
+    } catch (error) {
+      try {
+        await this.cloudinaryService.deleteCv(upload.public_id);
+      } catch {
+        this.logger.warn(`Could not clean up CV asset ${upload.public_id}`);
+      }
 
-      return {
-        cv_id: newCv.id,
-        cv_version_id: version.id,
-        file_name: version.file_name,
-      };
-    });
-
-    return result;
+      throw error;
+    }
   }
 
   // get view url

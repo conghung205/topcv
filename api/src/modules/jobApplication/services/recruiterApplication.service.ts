@@ -13,6 +13,7 @@ import { JobApplicationQueryDto } from '../dto/candidateApplication.dto';
 import { CompanyEntity } from '../../company/company.entity';
 import { UpdateJobApplicationStatusDto } from '../dto/recruiterApplication.dto';
 import { JobEntity } from '../../job/entity/job.entity';
+import { RecruiterEntity } from '../../recruiter/recruiter.entity';
 
 @Injectable()
 export class RecruiterApplicationService {
@@ -21,6 +22,8 @@ export class RecruiterApplicationService {
     private readonly jobApplicationRepository: Repository<JobApplicationEntity>,
     @InjectRepository(CompanyEntity)
     private readonly companyRepository: Repository<CompanyEntity>,
+    @InjectRepository(RecruiterEntity)
+    private readonly recruiterRepository: Repository<RecruiterEntity>,
   ) {}
 
   // common
@@ -48,11 +51,21 @@ export class RecruiterApplicationService {
     query: JobApplicationQueryDto,
     jobId?: string,
   ) {
-    const company = await this.companyRepository.findOneBy({
+    // find company
+    const recruiter = await this.recruiterRepository.findOneBy({
       user_id: userId,
+      active: true,
       deleted_at: IsNull(),
     });
-    if (!company) throw new NotFoundException();
+    if (!recruiter) throw new NotFoundException();
+
+    const company = await this.companyRepository.findOneBy({
+      id: recruiter.company_id,
+      deleted_at: IsNull(),
+    });
+    if (!company) {
+      throw new NotFoundException('Company not found');
+    }
 
     const { page, limit } = query;
     const search = query.search?.trim();
@@ -163,11 +176,21 @@ export class RecruiterApplicationService {
 
   // get one
   async getJobApplication(userId: string, applicationId: string) {
-    const company = await this.companyRepository.findOneBy({
+    // find company
+    const recruiter = await this.recruiterRepository.findOneBy({
       user_id: userId,
+      active: true,
       deleted_at: IsNull(),
     });
-    if (!company) throw new NotFoundException();
+    if (!recruiter) throw new NotFoundException();
+
+    const company = await this.companyRepository.findOneBy({
+      id: recruiter.company_id,
+      deleted_at: IsNull(),
+    });
+    if (!company) {
+      throw new NotFoundException('Company not found');
+    }
 
     const baseQuery = this.buildApplicationQuery(company.id);
 
@@ -235,11 +258,21 @@ export class RecruiterApplicationService {
     applicationId: string,
     dto: UpdateJobApplicationStatusDto,
   ) {
-    const company = await this.companyRepository.findOneBy({
+    // find company
+    const recruiter = await this.recruiterRepository.findOneBy({
       user_id: userId,
+      active: true,
       deleted_at: IsNull(),
     });
-    if (!company) throw new NotFoundException();
+    if (!recruiter) throw new NotFoundException();
+
+    const company = await this.companyRepository.findOneBy({
+      id: recruiter.company_id,
+      deleted_at: IsNull(),
+    });
+    if (!company) {
+      throw new NotFoundException('Company not found');
+    }
 
     const application = await this.buildApplicationQuery(company.id)
       .andWhere('job_application.id = :applicationId', { applicationId })

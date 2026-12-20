@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -13,6 +14,7 @@ import { WardEntity } from '../province/ward.entity';
 import { InjectRepository } from '@nestjs/typeorm';
 import { UpdateCompanyDto } from './company.dto';
 import { CloudinaryService } from '../cloudinary/cloudinary.service';
+import { RecruiterEntity } from '../recruiter/recruiter.entity';
 
 @Injectable()
 export class CompanyService {
@@ -21,13 +23,20 @@ export class CompanyService {
     private readonly companyRepository: Repository<CompanyEntity>,
     @InjectRepository(CompanyAddressEntity)
     private readonly companyAddressRepository: Repository<CompanyAddressEntity>,
+    @InjectRepository(RecruiterEntity)
+    private readonly recruiterRepository: Repository<RecruiterEntity>,
     private readonly dataSource: DataSource,
     private readonly cloudinaryService: CloudinaryService,
   ) {}
   async getMe(userId: string) {
-    const company = await this.companyRepository
+    const { entities, raw } = await this.companyRepository
       .createQueryBuilder('company')
-      .innerJoin('company.user', 'user')
+      .innerJoin(
+        'recruiter',
+        'recruiter',
+        'recruiter.company_id = company.id AND recruiter.user_id = :userId AND recruiter.deleted_at IS NULL',
+        { userId },
+      )
       .leftJoin('company.addresses', 'address', 'address.deleted_at IS NULL')
       .leftJoin('address.ward', 'ward')
       .select([
@@ -40,16 +49,31 @@ export class CompanyService {
         'company.phone',
         'company.website',
         'company.rate',
+        'company.image',
         'company.created_at',
         'address.id',
         'address.address_detail',
         'ward.id',
         'ward.province_id',
       ])
-      .where('user.id = :userId', { userId })
-      .getOne();
+      .addSelect(
+        `json_build_object(
+          'id', recruiter.id,
+          'name', recruiter.name,
+          'phone', recruiter.phone,
+          'gender', recruiter.gender,
+          'company_role', recruiter.company_role
+        )`,
+        'recruiter',
+      )
+      .where('company.deleted_at IS NULL')
+      .andWhere('recruiter.active = true')
+      .getRawAndEntities();
 
-    if (!company) {
+    const company = entities[0];
+    const recruiter = raw[0]?.recruiter;
+
+    if (!company || !recruiter) {
       throw new NotFoundException();
     }
 
@@ -62,74 +86,86 @@ export class CompanyService {
       })) ?? [];
 
     return {
-      id: company.id,
-      tax: company.tax,
-      name: company.name,
-      name_eng: company.name_eng,
-      description: company.description,
-      email: company.email,
-      phone: company.phone,
-      website: company.website,
-      rate: company.rate,
-      created_at: company.created_at,
-      addresses: addresses,
+      recruiter,
+      company: {
+        id: company.id,
+        tax: company.tax,
+        name: company.name,
+        name_eng: company.name_eng,
+        description: company.description,
+        email: company.email,
+        phone: company.phone,
+        website: company.website,
+        rate: company.rate,
+        created_at: company.created_at,
+        addresses: addresses,
+      },
     };
   }
 
   // update
   async update(userId: string, dto: UpdateCompanyDto) {
-    const companyAddressMap: Record<string, CompanyAddressEntity> = {};
     const { addresses, email, ...companyFields } = dto;
 
-    const candidateChanges = Object.fromEntries(
+    const companyChanges = Object.fromEntries(
       Object.entries(companyFields).filter(([, value]) => value !== undefined),
     );
 
-    const company = await this.companyRepository.findOneBy({ user_id: userId });
-    if (!company) throw new NotFoundException();
-    const companyAddress = await this.companyAddressRepository.findBy({
-      company_id: company.id,
+    const recruiter = await this.recruiterRepository.findOneBy({
+      user_id: userId,
+      active: true,
       deleted_at: IsNull(),
     });
-
-    // insert companyAddress hashmap
-    if (companyAddress.length !== 0) {
-      companyAddress.forEach((cad) => {
-        companyAddressMap[cad.id] = cad;
-      });
+    if (!recruiter) throw new NotFoundException();
+    if (!['OWNER', 'ADMIN'].includes(recruiter.company_role)) {
+      throw new ForbiddenException();
     }
 
+    const company = await this.companyRepository.findOneBy({
+      id: recruiter.company_id,
+      deleted_at: IsNull(),
+    });
+    if (!company) throw new NotFoundException();
+
     // if has data
-    const hasCompanyChanges = Object.keys(candidateChanges).length > 0;
+    const hasCompanyChanges = Object.keys(companyChanges).length > 0;
     const hasAddressChanges = addresses !== undefined;
     const hasEmailChanges = email !== undefined;
 
     if (hasCompanyChanges || hasAddressChanges || hasEmailChanges) {
       await this.dataSource.transaction(async (manager) => {
+        const companyAddress = await manager.findBy(CompanyAddressEntity, {
+          company_id: company.id,
+          deleted_at: IsNull(),
+        });
+
+        // insert companyAddress hashmap
+        const companyAddressMap: Record<string, CompanyAddressEntity> = {};
+        companyAddress.forEach((cad) => {
+          companyAddressMap[cad.id] = cad;
+        });
+
         // if hasCompanyChanges
         if (hasCompanyChanges) {
-          await manager.update(
+          const result = await manager.update(
             CompanyEntity,
-            { user_id: userId },
-            candidateChanges,
+            { id: company.id, deleted_at: IsNull() },
+            companyChanges,
           );
+
+          if (result.affected === 0) {
+            throw new NotFoundException();
+          }
         }
 
         // if has email
         if (email !== undefined) {
           const normalizedEmail = email.trim().toLowerCase();
 
-          const existingUser = await manager.findOneBy(UserEntity, {
-            email: normalizedEmail,
-          });
-
           const existingCompany = await manager.findOneBy(CompanyEntity, {
             email: normalizedEmail,
+            deleted_at: IsNull(),
           });
-
-          if (existingUser && existingUser.id !== userId) {
-            throw new ConflictException();
-          }
 
           if (existingCompany && existingCompany.id !== company.id) {
             throw new ConflictException();
@@ -137,21 +173,11 @@ export class CompanyService {
 
           const companyResult = await manager.update(
             CompanyEntity,
-            { user_id: userId },
+            { id: company.id, deleted_at: IsNull() },
             { email: normalizedEmail },
           );
 
           if (companyResult.affected === 0) {
-            throw new NotFoundException();
-          }
-
-          const userResult = await manager.update(
-            UserEntity,
-            { id: userId },
-            { email: normalizedEmail },
-          );
-
-          if (userResult.affected === 0) {
             throw new NotFoundException();
           }
         }
@@ -224,13 +250,76 @@ export class CompanyService {
       });
     }
 
-    return this.getMe(userId);
+    return this.getMyCompany(company.id);
+  }
+
+  async getMyCompany(companyId: string) {
+    const company = await this.companyRepository
+      .createQueryBuilder('company')
+      .leftJoin('company.addresses', 'address', 'address.deleted_at IS NULL')
+      .leftJoin('address.ward', 'ward')
+      .select([
+        'company.id',
+        'company.tax',
+        'company.name',
+        'company.name_eng',
+        'company.description',
+        'company.email',
+        'company.phone',
+        'company.website',
+        'company.rate',
+        'company.image',
+        'company.created_at',
+        'address.id',
+        'address.address_detail',
+        'ward.id',
+        'ward.province_id',
+      ])
+      .where('company.id = :companyId', { companyId })
+      .andWhere('company.deleted_at IS NULL')
+      .getOne();
+
+    if (!company) {
+      throw new NotFoundException();
+    }
+
+    const addresses =
+      company.addresses?.map((address) => ({
+        id: address.id,
+        ward_id: address.ward?.id ?? null,
+        province_id: address.ward?.province_id ?? null,
+        address_detail: address.address_detail,
+      })) ?? [];
+
+    return {
+      id: company.id,
+      tax: company.tax,
+      name: company.name,
+      name_eng: company.name_eng,
+      description: company.description,
+      email: company.email,
+      phone: company.phone,
+      website: company.website,
+      rate: company.rate,
+      created_at: company.created_at,
+      addresses: addresses,
+    };
   }
 
   // update image
   async uploadImage(userId: string, file: Express.Multer.File) {
-    const company = await this.companyRepository.findOneBy({
+    const recruiter = await this.recruiterRepository.findOneBy({
       user_id: userId,
+      active: true,
+      deleted_at: IsNull(),
+    });
+    if (!recruiter) throw new NotFoundException();
+    if (!['OWNER', 'ADMIN'].includes(recruiter.company_role)) {
+      throw new ForbiddenException();
+    }
+
+    const company = await this.companyRepository.findOneBy({
+      id: recruiter.company_id,
       deleted_at: IsNull(),
     });
     if (!company) throw new NotFoundException();

@@ -30,34 +30,27 @@ export const registerSchema = z
 
 const optionalText = z.string().trim().optional().or(z.literal(""));
 
-export const employerRegisterSchema = z
+export const companyRegisterSchema = z
     .object({
         email: z.string().trim().email("Email doanh nghiệp không hợp lệ."),
         password: z.string().min(6, "Mật khẩu phải có ít nhất 6 ký tự."),
         confirm_password: z.string().min(1, "Vui lòng xác nhận mật khẩu."),
-        full_name: z
+        name: z
             .string()
             .trim()
             .min(2, "Vui lòng nhập họ và tên người liên hệ."),
         director: optionalText,
-        phone_number: z
+        phone: z
             .string()
             .trim()
             .regex(/^(0|\+84)[0-9\s.-]{8,12}$/, "Số điện thoại không hợp lệ."),
         gender: z.string().min(1, "Vui lòng chọn giới tính."),
         company_name: z.string().trim().min(2, "Vui lòng nhập tên công ty."),
-        international_name: optionalText,
-        tax_code: z
-            .string()
-            .trim()
-            .min(5, "Mã số thuế phải có ít nhất 5 ký tự."),
-        short_name: optionalText,
-        headquarters_address: z
-            .string()
-            .trim()
-            .min(5, "Vui lòng nhập địa chỉ trụ sở."),
-        city_name: z.string().min(1, "Vui lòng chọn tỉnh/thành phố."),
-        company_size: z.string().min(1, "Vui lòng chọn quy mô công ty."),
+        name_eng: optionalText,
+        tax: z.string().trim().min(5, "Mã số thuế phải có ít nhất 5 ký tự."),
+
+        province_id: z.string().min(1, "Vui lòng chọn tỉnh/thành phố."),
+        ward_id: z.string().min(1, "Vui lòng chọn tỉnh/thành phố."),
         website: z.union([
             z.literal(""),
             z.string().trim().url("Website không hợp lệ."),
@@ -68,7 +61,6 @@ export const employerRegisterSchema = z
                 Boolean,
                 "Bạn cần đồng ý với điều khoản và chính sách của TopCV.",
             ),
-        consent_marketing: z.boolean(),
     })
     .refine((values) => values.password === values.confirm_password, {
         path: ["confirm_password"],

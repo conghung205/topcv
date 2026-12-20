@@ -11,6 +11,7 @@ import { AuthModule } from '../auth/auth.module';
 import { CvVersionEntity } from '../cv/entity/cvVersion.entity';
 import { CvEntity } from '../cv/entity/cv.entity';
 import { JobEntity } from '../job/entity/job.entity';
+import { RecruiterEntity } from '../recruiter/recruiter.entity';
 
 @Module({
   imports: [
@@ -21,6 +22,7 @@ import { JobEntity } from '../job/entity/job.entity';
       CompanyEntity,
       CvVersionEntity,
       CvEntity,
+      RecruiterEntity,
     ]),
     AuthModule,
   ],
