@@ -17,6 +17,7 @@ import { JobService } from './job.service';
 import {
   CreateJobDto,
   JobDetailDataDto,
+  JobListCompanyDataDto,
   JobListDataDto,
   UpdateJobDto,
 } from './job.dto';
@@ -52,6 +53,26 @@ export class JobController {
     @Query() query: SearchPaginationQueryDto,
   ) {
     return this.jobService.getJobs(req.user?.sub, query);
+  }
+
+  // find jobs width company
+  @ApiQuery({ name: 'page', required: false, type: Number })
+  @ApiQuery({ name: 'limit', required: false, type: Number })
+  @ApiQuery({
+    name: 'search',
+    required: false,
+    type: String,
+  })
+  @ApiSuccessResponse(JobListCompanyDataDto, 'Get jobs successfully')
+  @UseGuards(JwtAuthGuard, RoleGuard)
+  @Roles('RECRUITER')
+  @Get('/me')
+  getJobsWithCompany(
+    @Req() req: AuthenticatedRequest,
+    @Query() query: SearchPaginationQueryDto,
+  ) {
+    const userId = req.user.sub;
+    return this.jobService.getJobsWithCompany(userId, query);
   }
 
   // find one OptionalJwtAuthGuard

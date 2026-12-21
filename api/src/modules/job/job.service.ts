@@ -109,6 +109,7 @@ export class JobService {
         'job.work_type AS work_type',
         'job.working_time AS working_time',
         'job.created_at AS created_at',
+        'job.active AS active',
         'company.name AS company_name',
         'category.name AS category_name',
         `json_agg(
@@ -119,6 +120,10 @@ export class JobService {
             'province_name', province.name
           )
         ) FILTER (WHERE "companyAddress"."id" IS NOT NULL) AS "jobAddresses"`,
+        `(
+          job.due_date IS NOT NULL
+          AND job.due_date < (CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Ho_Chi_Minh')::date
+        ) AS is_expired`,
       ])
       .where('job.id = :jobId', { jobId })
       .andWhere('job.deleted_at IS NULL')
@@ -155,13 +160,14 @@ export class JobService {
     userId: string | undefined,
     query: SearchPaginationQueryDto,
     savedByCandidateId?: string,
+    companyId?: string,
   ) {
     const { page, limit } = query;
     const search = query.search?.trim();
 
     // find candidateId
     let candidateId = savedByCandidateId ?? null;
-    if (!candidateId && userId) {
+    if (!candidateId && userId && companyId === undefined) {
       const candidate = await this.candidateRepository.findOneBy({
         user_id: userId,
         deleted_at: IsNull(),
@@ -175,7 +181,6 @@ export class JobService {
       .innerJoin('job.company', 'company', 'company.deleted_at IS NULL')
       .innerJoin('job.category', 'category', 'category.deleted_at IS NULL')
       .where('job.deleted_at IS NULL')
-      .andWhere('job.active = true')
       .andWhere('company.active = true');
 
     if (savedByCandidateId) {
@@ -195,13 +200,21 @@ export class JobService {
       });
     }
 
+    if (companyId !== undefined) {
+      baseQuery.andWhere('company.id = :companyId', { companyId });
+    } else {
+      baseQuery.andWhere('job.active = true');
+    }
+
+    // count to get total
     const countResult = await baseQuery
       .clone()
       .select('COUNT(*)', 'total')
       .getRawOne();
     const total = Number(countResult?.total ?? 0);
 
-    const jobs = await baseQuery
+    // jobsQuery
+    const jobsQuery = await baseQuery
       .clone()
       .leftJoin('job.jobAddresses', 'address', 'address.deleted_at IS NULL')
       .leftJoin(
@@ -219,6 +232,7 @@ export class JobService {
         'job.qualification AS qualification',
         'job.work_type AS work_type',
         'job.working_time AS working_time',
+        'job.active AS active',
         'company.name AS company_name',
         'category.name AS category_name',
         `json_agg(
@@ -230,29 +244,38 @@ export class JobService {
           )
         ) FILTER (WHERE "companyAddress"."id" IS NOT NULL) AS "jobAddresses"`,
       ])
-      .addSelect(
-        `EXISTS (
-          SELECT 1
-          FROM saved_job sj
-          WHERE sj.job_id = job.id
-            AND sj.candidate_id = :viewerCandidateId
-            AND sj.deleted_at IS NULL
-        )`,
-        'has_saved',
-      )
-      .setParameter('viewerCandidateId', candidateId)
       .groupBy('job.id')
       .addGroupBy('company.id')
       .addGroupBy('category.id')
       .orderBy('job.id', 'DESC')
       .limit(limit)
-      .offset((page - 1) * limit)
-      .getRawMany();
+      .offset((page - 1) * limit);
+
+    // if User is candidate
+    if (candidateId != null) {
+      jobsQuery
+        .addSelect(
+          `EXISTS (
+        SELECT 1
+        FROM saved_job sj
+        WHERE sj.job_id = job.id
+          AND sj.candidate_id = :viewerCandidateId
+          AND sj.deleted_at IS NULL
+      )`,
+          'has_saved',
+        )
+        .setParameter('viewerCandidateId', candidateId);
+    }
+
+    const jobs = await jobsQuery.getRawMany();
 
     return {
       items: jobs.map((job) => ({
         ...job,
         jobAddresses: job.jobAddresses ?? [],
+        ...(companyId === undefined
+          ? { has_saved: job.has_saved ?? false }
+          : {}),
       })),
       meta: {
         total,
@@ -261,6 +284,28 @@ export class JobService {
         totalPages: Math.ceil(total / limit),
       },
     };
+  }
+
+  // get jobs with company
+  async getJobsWithCompany(userId: string, query: SearchPaginationQueryDto) {
+    const recruiter = await this.recruiterRepository.findOneBy({
+      user_id: userId,
+      active: true,
+      deleted_at: IsNull(),
+    });
+    if (!recruiter) throw new NotFoundException();
+
+    const company = await this.companyRepository.findOneBy({
+      id: recruiter.company_id,
+      active: true,
+      deleted_at: IsNull(),
+    });
+
+    if (!company) {
+      throw new NotFoundException('Company not found');
+    }
+
+    return this.getJobs(userId, query, undefined, company.id);
   }
 
   // get one

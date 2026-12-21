@@ -177,11 +177,17 @@ export class JobDetailDto {
   @ApiProperty()
   has_applied: boolean;
 
-  @ApiProperty()
+  @ApiProperty({ example: null })
   application_id: string | null;
 
   @ApiProperty()
   has_saved: boolean;
+
+  @ApiProperty({ example: false })
+  is_expired: boolean;
+
+  @ApiProperty({ example: true })
+  active: boolean;
 }
 
 export class JobDetailDataDto {
@@ -199,11 +205,34 @@ export class JobListItemDto extends OmitType(JobDetailDto, [
   'created_at',
   'has_applied',
   'application_id',
+  'is_expired',
 ] as const) {}
 
 export class JobListDataDto {
   @ApiProperty({ type: [JobListItemDto] })
   items: JobListItemDto[];
+
+  @ApiProperty({ type: BasePaginationMetaDto })
+  meta: BasePaginationMetaDto;
+}
+
+// get job with company
+export class JobListCompanyItemDto extends OmitType(JobDetailDto, [
+  'description',
+  'benefit',
+  'experience',
+  'min_salary',
+  'max_salary',
+  'created_at',
+  'has_applied',
+  'application_id',
+  'has_saved',
+  'is_expired',
+] as const) {}
+
+export class JobListCompanyDataDto {
+  @ApiProperty({ type: [JobListCompanyItemDto] })
+  items: JobListCompanyItemDto[];
 
   @ApiProperty({ type: BasePaginationMetaDto })
   meta: BasePaginationMetaDto;
