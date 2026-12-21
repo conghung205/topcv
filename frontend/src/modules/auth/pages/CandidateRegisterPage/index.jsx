@@ -8,7 +8,7 @@ import { registerSchema } from "../../schemas/authSchemas";
 import { useRegisterCandidate } from "@/modules/auth/hooks/useAuth";
 
 export default function CandidateRegisterPage() {
-    const { mutate: registerCandidate, isLoading } = useRegisterCandidate();
+    const { mutate: registerCandidate, isPending } = useRegisterCandidate();
     const navigate = useNavigate();
     const [showPassword, setShowPassword] = useState(false);
     const [showConfirmPassword, setShowConfirmPassword] = useState(false);
@@ -29,16 +29,15 @@ export default function CandidateRegisterPage() {
     });
 
     const onSubmit = ({ name, email, password }) => {
-        const data = registerCandidate(
+        registerCandidate(
             {
                 name: name.trim(),
                 email: email.trim(),
                 password,
             },
             {
-                onSuccess: () => {
+                onSuccess: (data) => {
                     navigate("/check-email", {
-                        replace: true,
                         state: { email: data.email },
                     });
                 },
@@ -142,11 +141,11 @@ export default function CandidateRegisterPage() {
                 )}
                 <button
                     type="submit"
-                    disabled={isLoading}
+                    disabled={isPending}
                     className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-primary text-sm font-bold text-white shadow-md shadow-emerald-600/20 transition hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60"
                 >
-                    {isLoading && <Loader2 className="size-4 animate-spin" />}{" "}
-                    {isLoading
+                    {isPending && <Loader2 className="size-4 animate-spin" />}{" "}
+                    {isPending
                         ? "Đang tạo tài khoản..."
                         : "Đăng ký tài khoản ngay"}
                 </button>

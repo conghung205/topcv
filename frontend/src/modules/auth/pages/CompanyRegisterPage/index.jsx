@@ -13,21 +13,20 @@ import AuthBanner from "../../components/AuthBanner";
 import { useProvinces, useWards } from "@/modules/province/hooks/useProvinces";
 
 export default function CompanyRegisterPage() {
-    const { registerCompany } = useRegisterCompany();
+    const { mutate: registerCompany, isPending } = useRegisterCompany();
     const navigate = useNavigate();
 
     const defaultValues = {
         email: "",
         password: "",
         confirm_password: "",
-        name: "",
-        phone: "",
-        gender: "Nam",
         company_name: "",
-        international_name: "",
-        tax: "",
+        recruiter_name: "",
+        recruiter_phone: "",
+        recruiter_gender: "male",
+        tax_code: "",
         province_id: "1",
-        website: "",
+        ward_id: "",
         consent_terms: false,
     };
 
@@ -35,7 +34,7 @@ export default function CompanyRegisterPage() {
         register,
         control,
         handleSubmit,
-        formState: { errors, isSubmitting },
+        formState: { errors },
         watch,
         setValue,
     } = useForm({
@@ -50,32 +49,26 @@ export default function CompanyRegisterPage() {
     const { data: wards = [], isLoading: isLoadingWards } =
         useWards(provinceId);
 
-    const onSubmit = async (formData) => {
-        try {
-            const payload = {
-                tax: formData.tax_code.trim(),
-                company_name: formData.company_name.trim(),
-                name_eng: formData.international_name.trim() || undefined,
-                short_name: formData.short_name.trim() || undefined,
-                director:
-                    formData.director.trim() ||
-                    formData.full_name.trim() ||
-                    undefined,
-                headquarters_address: `${formData.headquarters_address.trim() || ""}, ${formData.city_name}`,
-                email: formData.email.trim(),
-                phone_number: formData.phone_number.trim(),
-                website: formData.website.trim() || undefined,
+    const onSubmit = (formData) => {
+        registerCompany(
+            {
+                email: formData.email,
                 password: formData.password,
-            };
-
-            await registerCompany(payload);
-
-            setTimeout(() => {
-                navigate("/employer/post-job");
-            }, 1000);
-        } catch (err) {
-            console.log(err);
-        }
+                company_name: formData.company_name,
+                tax_code: formData.tax_code,
+                recruiter_name: formData.recruiter_name,
+                recruiter_phone: formData.recruiter_phone,
+                recruiter_gender: formData.recruiter_gender,
+                ward_id: formData.ward_id,
+            },
+            {
+                onSuccess: (data) => {
+                    navigate("/check-email", {
+                        state: { email: data.email },
+                    });
+                },
+            },
+        );
     };
 
     return (
@@ -150,7 +143,7 @@ export default function CompanyRegisterPage() {
                             />
 
                             {/* Chính sách quyền riêng tư */}
-                            <div>
+                            <div className="mt-5">
                                 <div className="flex items-start gap-3">
                                     <input
                                         type="checkbox"
@@ -182,16 +175,25 @@ export default function CompanyRegisterPage() {
                                     message={errors.consent_terms?.message}
                                 />
                             </div>
+                            <div className="text-xs text-gray-500">
+                                Đã có có tài khoản Nhà tuyển dụng?{" "}
+                                <Link
+                                    to="/employer/login"
+                                    className="font-bold text-emerald-700 hover:underline"
+                                >
+                                    Đăng nhập
+                                </Link>
+                            </div>
                         </div>
 
                         {/* Submit Button */}
                         <div className="pt-4">
                             <button
                                 type="submit"
-                                disabled={isSubmitting}
+                                disabled={isPending}
                                 className="w-full h-12 rounded-xl bg-primary hover:bg-primary/90 text-white font-bold text-base shadow-lg shadow-emerald-500/20 transition flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
                             >
-                                {isSubmitting ? (
+                                {isPending ? (
                                     <>
                                         <Loader2 className="size-5 animate-spin" />
                                         Đang tạo tài khoản doanh nghiệp...

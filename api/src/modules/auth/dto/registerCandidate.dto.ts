@@ -13,10 +13,9 @@ export class RegisterCandidateDto extends RegisterUserDto {
   @IsString()
   name: string;
 
-  @ApiPropertyOptional({ type: String, nullable: true, example: 'male' })
-  @IsOptional()
+  @ApiProperty({ type: String, example: 'male' })
   @IsString()
-  gender?: string | null;
+  gender: string;
 
   @ApiPropertyOptional({ type: String, nullable: true, example: '0912345678' })
   @IsOptional()

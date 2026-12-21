@@ -38,6 +38,9 @@ export const useRegisterCandidate = () => {
 export const useRegisterCompany = () => {
     return useMutation({
         mutationFn: (data) => authService.registerCompany(data),
+        onError: (error) => {
+            toast.error(error.message || "Đăng ký công ty thất bại.");
+        },
     });
 };
 

@@ -14,11 +14,6 @@ export class RegisterCompanyDto extends RegisterUserDto {
   @IsString()
   tax_code: string;
 
-  @ApiProperty({ example: 'Name English' })
-  @IsNotEmpty()
-  @IsString()
-  company_name_eng?: string;
-
   @ApiProperty({ example: 'Nguyen van a' })
   @IsNotEmpty()
   @IsString()
@@ -34,13 +29,9 @@ export class RegisterCompanyDto extends RegisterUserDto {
   @IsPhoneNumber('VN')
   recruiter_phone: string;
 
-  @ApiPropertyOptional({ type: String, nullable: true })
+  @ApiProperty({ type: String, example: 'male' })
   @IsString()
-  website: string;
-
-  @ApiPropertyOptional({ type: String, nullable: true })
-  @IsString()
-  address_detail?: string | null;
+  recruiter_gender: string;
 }
 
 //============ response =================

@@ -28,33 +28,25 @@ export const registerSchema = z
         message: "Mật khẩu xác nhận không trùng khớp.",
     });
 
-const optionalText = z.string().trim().optional().or(z.literal(""));
-
 export const companyRegisterSchema = z
     .object({
-        email: z.string().trim().email("Email doanh nghiệp không hợp lệ."),
+        email: z.string().trim().email("Email không hợp lệ."),
         password: z.string().min(6, "Mật khẩu phải có ít nhất 6 ký tự."),
         confirm_password: z.string().min(1, "Vui lòng xác nhận mật khẩu."),
-        name: z
-            .string()
-            .trim()
-            .min(2, "Vui lòng nhập họ và tên người liên hệ."),
-        director: optionalText,
-        phone: z
+        company_name: z.string().trim().min(2, "Vui lòng nhập tên công ty."),
+        recruiter_name: z.string().trim().min(2, "Vui lòng nhập họ và tên."),
+        recruiter_phone: z
             .string()
             .trim()
             .regex(/^(0|\+84)[0-9\s.-]{8,12}$/, "Số điện thoại không hợp lệ."),
-        gender: z.string().min(1, "Vui lòng chọn giới tính."),
-        company_name: z.string().trim().min(2, "Vui lòng nhập tên công ty."),
-        name_eng: optionalText,
-        tax: z.string().trim().min(5, "Mã số thuế phải có ít nhất 5 ký tự."),
+        recruiter_gender: z.string().min(1, "Vui lòng chọn giới tính."),
+        tax_code: z
+            .string()
+            .trim()
+            .min(5, "Mã số thuế phải có ít nhất 5 ký tự."),
 
         province_id: z.string().min(1, "Vui lòng chọn tỉnh/thành phố."),
         ward_id: z.string().min(1, "Vui lòng chọn tỉnh/thành phố."),
-        website: z.union([
-            z.literal(""),
-            z.string().trim().url("Website không hợp lệ."),
-        ]),
         consent_terms: z
             .boolean()
             .refine(

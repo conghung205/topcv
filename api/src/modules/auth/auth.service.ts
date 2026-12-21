@@ -164,8 +164,6 @@ export class AuthService {
       const company = await manager.save(CompanyEntity, {
         tax: dto.tax_code,
         name: dto.company_name,
-        name_eng: dto.company_name_eng,
-        website: dto.website,
       });
 
       // create recruiter
@@ -174,6 +172,7 @@ export class AuthService {
         company_id: company.id,
         name: dto.recruiter_name,
         phone: dto.recruiter_phone,
+        gender: dto.recruiter_gender,
         company_role: 'OWNER',
       });
 
@@ -181,7 +180,6 @@ export class AuthService {
       await manager.save(CompanyAddressEntity, {
         company_id: company.id,
         ward_id: dto.ward_id,
-        address_detail: dto.address_detail,
       });
 
       return {

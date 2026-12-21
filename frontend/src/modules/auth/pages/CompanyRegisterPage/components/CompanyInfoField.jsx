@@ -38,14 +38,14 @@ export default function CompanyInfoField({
                             <input
                                 type="text"
                                 required
-                                name="name"
-                                {...register("full_name")}
-                                aria-invalid={Boolean(errors.full_name)}
+                                name="recruiter_name"
+                                {...register("recruiter_name")}
+                                aria-invalid={Boolean(errors.recruiter_name)}
                                 placeholder="Nguyen van a"
                                 className="w-full pl-10 pr-3.5 py-2.5 text-sm bg-gray-50 border border-gray-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500"
                             />
                         </div>
-                        <FieldError message={errors.full_name?.message} />
+                        <FieldError message={errors.recruiter_name?.message} />
                     </div>
                     <div className="ml-20">
                         <label className="block text-xs font-semibold text-gray-700 mb-1">
@@ -55,9 +55,9 @@ export default function CompanyInfoField({
                             <label className="flex items-center gap-2 cursor-pointer text-xs font-medium">
                                 <input
                                     type="radio"
-                                    name="gender"
-                                    value="Nam"
-                                    {...register("gender")}
+                                    name="recruiter_gender"
+                                    value="male"
+                                    {...register("recruiter_gender")}
                                     className="text-emerald-600"
                                 />
                                 Nam
@@ -65,9 +65,9 @@ export default function CompanyInfoField({
                             <label className="flex items-center gap-2 cursor-pointer text-xs font-medium">
                                 <input
                                     type="radio"
-                                    name="gender"
-                                    value="Nữ"
-                                    {...register("gender")}
+                                    name="recruiter_gender"
+                                    value="female"
+                                    {...register("recruiter_gender")}
                                     className="text-emerald-600"
                                 />
                                 Nữ
@@ -87,14 +87,14 @@ export default function CompanyInfoField({
                         <input
                             type="tel"
                             required
-                            name="phone"
-                            {...register("phone")}
-                            aria-invalid={Boolean(errors.phone)}
+                            name="recruiter_phone"
+                            {...register("recruiter_phone")}
+                            aria-invalid={Boolean(errors.recruiter_phone)}
                             placeholder="0987654321"
                             className="w-full pl-10 pr-3.5 py-2.5 text-sm bg-gray-50 border border-gray-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500"
                         />
                     </div>
-                    <FieldError message={errors.phone_number?.message} />
+                    <FieldError message={errors.recruiter_phone?.message} />
                 </div>
                 {/* company name */}
                 <div className="md:col-span-2">
@@ -125,9 +125,9 @@ export default function CompanyInfoField({
                     <input
                         type="text"
                         required
-                        name="tax"
-                        {...register("tax")}
-                        aria-invalid={Boolean(errors.tax)}
+                        name="tax_code"
+                        {...register("tax_code")}
+                        aria-invalid={Boolean(errors.tax_code)}
                         placeholder="0108888888"
                         className="w-full px-3.5 py-2.5 text-sm bg-gray-50 border border-gray-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500"
                     />
