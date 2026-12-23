@@ -8,15 +8,16 @@ import CheckEmailPage from "@/modules/auth/pages/CheckEmailPage";
 import CompanyLoginPage from "@/modules/auth/pages/CompanyLoginPage";
 import CompanyRegisterPage from "@/modules/auth/pages/CompanyRegisterPage";
 import VerifyEmailPage from "@/modules/auth/pages/VerifyEmailPage";
+import CompanyDashboardLayout from "@/modules/company/layouts/CompanyDashboardLayout";
+import CompanyDashboardPage from "@/modules/company/pages/CompanyDashboardPage";
+import CompanyProfilePage from "@/modules/company/pages/CompanyProfilePage";
 import HomePage from "@/modules/home/pages/HomePage";
 import BestJobsPage from "@/modules/job/pages/BestJobsPage";
+import CompanyJobsPage from "@/modules/job/pages/CompanyJobsPage";
+import CreateJobPage from "@/modules/job/pages/CreateJobPage";
 import JobDetailPage from "@/modules/job/pages/JobDetailPage";
 import SearchJobsPage from "@/modules/job/pages/SearchJobsPage";
-import AdminCompaniesPage from "@/pages/AdminCompaniesPage";
 import CVBuilderPage from "@/pages/CVBuilderPage";
-import CompanyDashboardPage from "@/pages/CompanyDashboardPage";
-import CreateJobPage from "@/pages/CreateJobPage";
-import ResourceLandingPage from "@/pages/ResourceLandingPage";
 import { Route, Routes } from "react-router-dom";
 
 export default function AppRouter() {
@@ -48,15 +49,6 @@ export default function AppRouter() {
                     <Route path="/mau-cv" element={<CVBuilderPage />} />
                     <Route path="/mau-cv/*" element={<CVBuilderPage />} />
 
-                    <Route
-                        path="/bo-cau-hoi-phong-van"
-                        element={<ResourceLandingPage topic="interview" />}
-                    />
-                    <Route
-                        path="/blog/bi-kip-tim-viec"
-                        element={<ResourceLandingPage topic="jobSearch" />}
-                    />
-
                     {/* Candidates Extra Routes */}
                     <Route path="/viec-lam-da-luu" element={<HomePage />} />
                     <Route
@@ -65,12 +57,6 @@ export default function AppRouter() {
                     />
                     <Route path="/blog" element={<HomePage />} />
                     <Route path="/blog/*" element={<HomePage />} />
-
-                    <Route
-                        path="/admin/companies"
-                        element={<AdminCompaniesPage />}
-                    />
-                    <Route path="/companies" element={<AdminCompaniesPage />} />
                     <Route
                         path="/viec-lam-tot-nhat"
                         element={<BestJobsPage />}
@@ -84,13 +70,8 @@ export default function AppRouter() {
                     <Route path="/:slug" element={<DynamicSlugRoute />} />
                 </Route>
 
-                {/* Candidate Dedicated Auth Pages (Separate Layout) */}
+                {/* Auth */}
                 <Route element={<AuthLayout />}>
-                    <Route path="/login" element={<CandidateLoginPage />} />
-                    <Route
-                        path="/register"
-                        element={<CandidateRegisterPage />}
-                    />
                     <Route
                         path="/candidate/login"
                         element={<CandidateLoginPage />}
@@ -100,19 +81,11 @@ export default function AppRouter() {
                         element={<CandidateRegisterPage />}
                     />
                 </Route>
-
-                {/* Employer Portal Routes */}
-                <Route path="/employer" element={<CompanyDashboardPage />} />
                 <Route
                     path="/employer/register"
                     element={<CompanyRegisterPage />}
                 />
                 <Route path="/employer/login" element={<CompanyLoginPage />} />
-                <Route path="/employer/post-job" element={<CreateJobPage />} />
-                <Route
-                    path="/employer/dashboard"
-                    element={<CompanyDashboardPage defaultTab="dashboard" />}
-                />
 
                 {/* Employer Aliases */}
                 <Route
@@ -120,7 +93,21 @@ export default function AppRouter() {
                     element={<CompanyRegisterPage />}
                 />
                 <Route path="/companies/login" element={<CompanyLoginPage />} />
-                <Route path="/tuyendung" element={<CompanyDashboardPage />} />
+
+                {/* ============= employer ============ */}
+                <Route path="/employer" element={<CompanyDashboardLayout />}>
+                    <Route
+                        path="dashboard"
+                        element={<CompanyDashboardPage />}
+                    />
+                    <Route path="profile" element={<CompanyProfilePage />} />
+                    <Route path="jobs" element={<CompanyJobsPage />} />
+                    <Route path="post-job" element={<CreateJobPage />} />
+                    {/* <Route
+                        path="applications"
+                        element={<RecruiterApplicationsPage />}
+                    /> */}
+                </Route>
             </Routes>
         </>
     );

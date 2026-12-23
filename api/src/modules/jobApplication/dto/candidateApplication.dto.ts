@@ -83,7 +83,10 @@ export class JobApplicationItemDto {
   job_benefit: string | null;
 
   @ApiProperty({ type: Number, nullable: true })
-  job_experience: number | null;
+  job_min_experience_months: number | null;
+
+  @ApiProperty({ type: Number, nullable: true })
+  job_max_experience_months: number | null;
 
   @ApiProperty({ type: String, format: 'date', nullable: true })
   job_due_date: string | null;

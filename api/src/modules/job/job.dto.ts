@@ -9,6 +9,7 @@ import {
   ArrayUnique,
   IsArray,
   IsDateString,
+  IsIn,
   IsInt,
   IsNotEmpty,
   IsOptional,
@@ -17,7 +18,10 @@ import {
   Min,
   ValidateIf,
 } from 'class-validator';
-import { BasePaginationMetaDto } from '../../common/base/dto';
+import {
+  BasePaginationMetaDto,
+  SearchPaginationQueryDto,
+} from '../../common/base/dto';
 
 export class CreateJobDto {
   @ApiProperty({ example: 'Backend Developer' })
@@ -49,7 +53,13 @@ export class CreateJobDto {
   @IsOptional()
   @IsInt()
   @Min(0)
-  experience?: number | null;
+  min_experience_months?: number | null;
+
+  @ApiPropertyOptional({ type: Number, nullable: true, example: 0 })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  max_experience_months?: number | null;
 
   @ApiPropertyOptional({ type: String, format: 'date', nullable: true })
   @IsOptional()
@@ -135,8 +145,11 @@ export class JobDetailDto {
   @ApiProperty()
   benefit: string;
 
-  @ApiProperty({ example: 0 })
-  experience: number;
+  @ApiProperty({ example: 0, nullable: true })
+  min_experience_months: number | null;
+
+  @ApiProperty({ example: 0, nullable: true })
+  max_experience_months: number | null;
 
   @ApiProperty({
     format: 'date-time',
@@ -199,7 +212,8 @@ export class JobDetailDataDto {
 export class JobListItemDto extends OmitType(JobDetailDto, [
   'description',
   'benefit',
-  'experience',
+  'min_experience_months',
+  'max_experience_months',
   'min_salary',
   'max_salary',
   'created_at',
@@ -220,7 +234,8 @@ export class JobListDataDto {
 export class JobListCompanyItemDto extends OmitType(JobDetailDto, [
   'description',
   'benefit',
-  'experience',
+  'min_experience_months',
+  'max_experience_months',
   'min_salary',
   'max_salary',
   'created_at',
@@ -236,4 +251,11 @@ export class JobListCompanyDataDto {
 
   @ApiProperty({ type: BasePaginationMetaDto })
   meta: BasePaginationMetaDto;
+}
+
+export class CompanyJobsQueryDto extends SearchPaginationQueryDto {
+  @ApiPropertyOptional({ enum: ['active', 'inactive'] })
+  @IsOptional()
+  @IsIn(['active', 'inactive'])
+  status?: 'active' | 'inactive';
 }

@@ -18,10 +18,9 @@ export const useRegisterCompany = () => {
     });
 };
 
-export const useCompanyMe = (enabled = true) => {
+export const useCompanyMe = () => {
     return useQuery({
         queryKey: ["company", "me"],
         queryFn: companyService.getCompanyMe,
-        enabled,
     });
 };

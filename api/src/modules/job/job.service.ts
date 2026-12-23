@@ -4,7 +4,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { CreateJobDto } from './job.dto';
+import { CompanyJobsQueryDto, CreateJobDto } from './job.dto';
 import { InjectRepository } from '@nestjs/typeorm';
 import { CompanyEntity } from '../company/company.entity';
 import { DataSource, In, IsNull, Not, Repository } from 'typeorm';
@@ -49,6 +49,17 @@ export class JobService {
     if (min != null && max != null && min > max) {
       throw new BadRequestException(
         'The minimum wage must be less than or equal to the maximum wage.',
+      );
+    }
+  }
+
+  private validateExperienceRange(
+    min?: number | null,
+    max?: number | null,
+  ): void {
+    if (min != null && max != null && min > max) {
+      throw new BadRequestException(
+        'The maximum experience must be greater than or equal to the minimum experience.',
       );
     }
   }
@@ -101,7 +112,8 @@ export class JobService {
         'job.description AS description',
         'job.requirement AS requirement',
         'job.benefit AS benefit',
-        'job.experience AS experience',
+        'job.min_experience_months AS min_experience_months',
+        'job.max_experience_months AS max_experience_months',
         'job.due_date AS due_date',
         'job.min_salary AS min_salary',
         'job.max_salary AS max_salary',
@@ -161,6 +173,7 @@ export class JobService {
     query: SearchPaginationQueryDto,
     savedByCandidateId?: string,
     companyId?: string,
+    status?: string,
   ) {
     const { page, limit } = query;
     const search = query.search?.trim();
@@ -202,6 +215,11 @@ export class JobService {
 
     if (companyId !== undefined) {
       baseQuery.andWhere('company.id = :companyId', { companyId });
+      if (status !== undefined) {
+        baseQuery.andWhere('job.active = :active', {
+          active: status === 'active',
+        });
+      }
     } else {
       baseQuery.andWhere('job.active = true');
     }
@@ -287,7 +305,7 @@ export class JobService {
   }
 
   // get jobs with company
-  async getJobsWithCompany(userId: string, query: SearchPaginationQueryDto) {
+  async getJobsWithCompany(userId: string, query: CompanyJobsQueryDto) {
     const recruiter = await this.recruiterRepository.findOneBy({
       user_id: userId,
       active: true,
@@ -305,7 +323,7 @@ export class JobService {
       throw new NotFoundException('Company not found');
     }
 
-    return this.getJobs(userId, query, undefined, company.id);
+    return this.getJobs(userId, query, undefined, company.id, query.status);
   }
 
   // get one
@@ -315,8 +333,12 @@ export class JobService {
 
   // create job
   async createJob(userId: string, dto: CreateJobDto) {
-    // validateSalaryRange
+    // validateSalaryRange and experienceRange
     this.validateSalaryRange(dto.min_salary, dto.max_salary);
+    this.validateExperienceRange(
+      dto.min_experience_months,
+      dto.max_experience_months,
+    );
 
     const { company_address_ids, ...jobFields } = dto;
     const companyAddressIds = Array.from(new Set(company_address_ids));
@@ -425,10 +447,18 @@ export class JobService {
       });
       if (!job) throw new NotFoundException();
 
-      // validateSalaryRange
+      // validateSalaryRange and validateExperienceRange
       this.validateSalaryRange(
         dto.min_salary === undefined ? job.min_salary : dto.min_salary,
         dto.max_salary === undefined ? job.max_salary : dto.max_salary,
+      );
+      this.validateExperienceRange(
+        dto.min_experience_months === undefined
+          ? job.min_experience_months
+          : dto.min_experience_months,
+        dto.max_experience_months === undefined
+          ? job.max_experience_months
+          : dto.max_experience_months,
       );
 
       // check category

@@ -6,11 +6,19 @@ export function formatCurrency(amount, currency = "VND") {
     if (currency === "VND") {
         if (amount >= 1000000) {
             const millions = amount / 1000000;
-            return Number.isInteger(millions) ? `${millions} triệu` : `${millions.toFixed(1)} triệu`;
+            return Number.isInteger(millions)
+                ? `${millions} triệu`
+                : `${millions.toFixed(1)} triệu`;
         }
-        return new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND" }).format(amount);
+        return new Intl.NumberFormat("vi-VN", {
+            style: "currency",
+            currency: "VND",
+        }).format(amount);
     }
-    return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(amount);
+    return new Intl.NumberFormat("en-US", {
+        style: "currency",
+        currency: "USD",
+    }).format(amount);
 }
 
 /**
@@ -18,7 +26,10 @@ export function formatCurrency(amount, currency = "VND") {
  */
 export function formatSalary(salary) {
     if (!salary) return "Thoả thuận";
-    if (salary.type === "AGREEMENT" || salary.is_negotiable && !salary.min && !salary.max) {
+    if (
+        salary.type === "AGREEMENT" ||
+        (salary.is_negotiable && !salary.min && !salary.max)
+    ) {
         return "Thoả thuận";
     }
     if (salary.type === "RANGE" || (salary.min && salary.max)) {
@@ -49,3 +60,13 @@ export function formatDate(dateStr) {
         return dateStr;
     }
 }
+
+export function formatLocalDate(date) {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const day = String(date.getDate()).padStart(2, "0");
+
+    return `${year}-${month}-${day}`;
+}
+
+export const salaryAmountFormatter = new Intl.NumberFormat("vi-VN");

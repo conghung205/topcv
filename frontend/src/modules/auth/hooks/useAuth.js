@@ -27,6 +27,9 @@ export const useLoginCompany = () => {
     return useMutation({
         mutationFn: authService.loginCompany,
         onSuccess: (response) => saveSession(response),
+        onError: (error) => {
+            toast.error(error.message || "Đăng nhập thất bại.");
+        },
     });
 };
 

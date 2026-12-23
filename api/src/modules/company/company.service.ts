@@ -37,8 +37,13 @@ export class CompanyService {
         'recruiter.company_id = company.id AND recruiter.user_id = :userId AND recruiter.deleted_at IS NULL',
         { userId },
       )
-      .leftJoin('company.addresses', 'address', 'address.deleted_at IS NULL')
+      .leftJoin(
+        'company_address',
+        'address',
+        'address.company_id = company.id AND address.deleted_at IS NULL',
+      )
       .leftJoin('address.ward', 'ward')
+      .leftJoin('province', 'province', 'province.id = ward.province_id')
       .select([
         'company.id',
         'company.tax',
@@ -51,10 +56,19 @@ export class CompanyService {
         'company.rate',
         'company.image',
         'company.created_at',
-        'address.id',
-        'address.address_detail',
-        'ward.id',
-        'ward.province_id',
+        `COALESCE(
+            json_agg(
+              json_build_object(
+                'id', CAST(address.id AS text),
+                'address_detail', address.address_detail,
+                'ward_id', CAST(ward.id AS text),
+                'ward_name', ward.name,
+                'province_id', CAST(ward.province_id AS text),
+                'province_name', province.name
+              ) ORDER BY address.id
+            ) FILTER (WHERE address.id IS NOT NULL),
+            '[]'::json
+          ) AS addresses`,
       ])
       .addSelect(
         `json_build_object(
@@ -68,6 +82,8 @@ export class CompanyService {
       )
       .where('company.deleted_at IS NULL')
       .andWhere('recruiter.active = true')
+      .groupBy('company.id')
+      .addGroupBy('recruiter.id')
       .getRawAndEntities();
 
     const company = entities[0];
@@ -77,13 +93,7 @@ export class CompanyService {
       throw new NotFoundException();
     }
 
-    const addresses =
-      company.addresses?.map((address) => ({
-        id: address.id,
-        ward_id: address.ward?.id ?? null,
-        province_id: address.ward?.province_id ?? null,
-        address_detail: address.address_detail,
-      })) ?? [];
+    const addresses = raw[0]?.addresses ?? [];
 
     return {
       recruiter,

@@ -15,4 +15,9 @@ export const jobService = {
         const response = await axiosClient.get(`/jobs/${slug}`);
         return response.data;
     },
+
+    getCompanyJobs: async (params = {}) => {
+        const response = await axiosClient.get("/jobs/me", { params });
+        return response.data.data;
+    },
 };

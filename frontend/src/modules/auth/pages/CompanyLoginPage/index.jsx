@@ -14,13 +14,13 @@ function FieldError({ message }) {
 }
 
 export default function CompanyLoginPage() {
-    const { mutate: login } = useLoginCompany();
+    const { mutate: login, isPending } = useLoginCompany();
     const navigate = useNavigate();
     const [showPassword, setShowPassword] = useState(false);
     const {
         register,
         handleSubmit,
-        formState: { errors, isSubmitting },
+        formState: { errors },
     } = useForm({
         resolver: zodResolver(employerLoginSchema),
         defaultValues: { email: "", password: "" },
@@ -28,18 +28,14 @@ export default function CompanyLoginPage() {
     });
 
     const onSubmit = ({ email, password }) => {
-        try {
-            login(
-                { email: email.trim(), password },
-                {
-                    onSuccess: () => {
-                        setTimeout(() => navigate("/employer/post-job"), 800);
-                    },
+        login(
+            { email: email.trim(), password },
+            {
+                onSuccess: () => {
+                    navigate("/employer/dashboard");
                 },
-            );
-        } catch (error) {
-            console.log(error);
-        }
+            },
+        );
     };
 
     return (
@@ -131,13 +127,13 @@ export default function CompanyLoginPage() {
 
                             <button
                                 type="submit"
-                                disabled={isSubmitting}
+                                disabled={isPending}
                                 className="flex h-12 w-full items-center mt-10 justify-center gap-2 rounded-xl bg-primary text-base font-bold text-white shadow-lg shadow-emerald-500/20 transition hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
                             >
-                                {isSubmitting && (
+                                {isPending && (
                                     <Loader2 className="size-5 animate-spin" />
                                 )}
-                                {isSubmitting
+                                {isPending
                                     ? "Đang đăng nhập..."
                                     : "Đăng nhập ngay"}
                             </button>

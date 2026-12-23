@@ -15,6 +15,7 @@ import {
 import { ApiOkResponse, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { JobService } from './job.service';
 import {
+  CompanyJobsQueryDto,
   CreateJobDto,
   JobDetailDataDto,
   JobListCompanyDataDto,
@@ -63,13 +64,14 @@ export class JobController {
     required: false,
     type: String,
   })
+  @ApiQuery({ name: 'status', required: false, enum: ['active', 'inactive'] })
   @ApiSuccessResponse(JobListCompanyDataDto, 'Get jobs successfully')
   @UseGuards(JwtAuthGuard, RoleGuard)
   @Roles('RECRUITER')
   @Get('/me')
   getJobsWithCompany(
     @Req() req: AuthenticatedRequest,
-    @Query() query: SearchPaginationQueryDto,
+    @Query() query: CompanyJobsQueryDto,
   ) {
     const userId = req.user.sub;
     return this.jobService.getJobsWithCompany(userId, query);

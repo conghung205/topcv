@@ -19,7 +19,9 @@ export class JobEntity extends BaseAppEntity {
   @Column({ type: 'text', nullable: true })
   benefit: string | null;
   @Column({ type: 'integer', nullable: true })
-  experience: number | null;
+  min_experience_months: number | null;
+  @Column({ type: 'integer', nullable: true })
+  max_experience_months: number | null;
   @Column({ type: 'date', nullable: true })
   due_date: string | null;
   @Column({ type: 'integer' })
