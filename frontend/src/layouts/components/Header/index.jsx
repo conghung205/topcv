@@ -17,7 +17,7 @@ export default function Header() {
     const refreshToken = localStorage.getItem("refresh_token");
 
     const user = useAuthStore((state) => state.user);
-    const isAuthenticated = !!user;
+    const isAuthenticated = !!user.role === "CANDIDATE";
 
     const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
     const [isSearchHeaderHidden, setIsSearchHeaderHidden] = useState(false);

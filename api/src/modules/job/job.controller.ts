@@ -86,6 +86,15 @@ export class JobController {
     return this.jobService.getJob(id, userId);
   }
 
+  @ApiSuccessResponse(JobDetailDataDto, 'Get job successfully')
+  @UseGuards(JwtAuthGuard, RoleGuard)
+  @Roles('RECRUITER')
+  @Get('/me/:id')
+  getJobMe(@Req() req: AuthenticatedRequest, @Param('id') id: string) {
+    const userId = req.user.sub;
+    return this.jobService.getJobMe(id, userId);
+  }
+
   // create job
   @ApiSuccessResponse(
     JobDetailDataDto,

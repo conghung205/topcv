@@ -10,8 +10,15 @@ const toNumber = (value) => {
     return typeof normalized === "string" ? Number(normalized) : normalized;
 };
 
-const optionalInteger = (min) =>
-    z.preprocess(toNumber, z.number().int().min(min).optional());
+const optionalInteger = (min, label, minMessage) =>
+    z.preprocess(
+        toNumber,
+        z
+            .number({ error: `${label} phải là số.` })
+            .int(`${label} phải là số nguyên.`)
+            .min(min, minMessage)
+            .optional(),
+    );
 
 export const createJobSchema = z
     .object({
@@ -35,10 +42,24 @@ export const createJobSchema = z
             .min(1, "Vui lòng chọn hình thức làm việc."),
         working_time: optionalText,
 
-        experience_from: optionalInteger(0),
-        experience_to: optionalInteger(0),
-        min_salary: optionalInteger(1000),
-        max_salary: optionalInteger(1000),
+        experience_from: optionalInteger(0, "Kinh nghiệm tối thiểu").transform(
+            (value) => value ?? null,
+        ),
+        experience_to: optionalInteger(
+            0,
+            "Kinh nghiệm tối đa",
+            "Kinh nghiệm tối đa phải từ 0 trở lên.",
+        ),
+        min_salary: optionalInteger(
+            1000,
+            "Lương tối thiểu",
+            "Lương tối thiểu phải từ 1.000 đồng trở lên.",
+        ),
+        max_salary: optionalInteger(
+            1000,
+            "Lương tối đa",
+            "Lương tối đa phải từ 1.000 đồng trở lên.",
+        ),
         quantity: z.preprocess(
             toNumber,
             z

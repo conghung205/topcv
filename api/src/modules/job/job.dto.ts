@@ -8,6 +8,7 @@ import {
   ArrayNotEmpty,
   ArrayUnique,
   IsArray,
+  IsBoolean,
   IsDateString,
   IsIn,
   IsInt,
@@ -111,7 +112,12 @@ export class CreateJobDto {
 
 export class UpdateJobDto extends PartialType(CreateJobDto, {
   skipNullProperties: false,
-}) {}
+}) {
+  @ApiPropertyOptional({ type: Boolean })
+  @ValidateIf((_, value) => value !== undefined)
+  @IsBoolean()
+  active?: boolean;
+}
 
 // response
 
@@ -162,6 +168,12 @@ export class JobDetailDto {
 
   @ApiProperty({ example: 15000000 })
   max_salary: number;
+
+  @ApiProperty({ example: '1' })
+  category_id: string;
+
+  @ApiProperty({ example: 1 })
+  quantity: number;
 
   @ApiProperty()
   qualification: string;

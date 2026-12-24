@@ -117,6 +117,8 @@ export class JobService {
         'job.due_date AS due_date',
         'job.min_salary AS min_salary',
         'job.max_salary AS max_salary',
+        'job.category_id AS category_id',
+        'job.quantity AS quantity',
         'job.qualification AS qualification',
         'job.work_type AS work_type',
         'job.working_time AS working_time',
@@ -329,6 +331,26 @@ export class JobService {
   // get one
   async getJob(jobId: string, userId: string | undefined) {
     return this.findJobDetail(jobId, userId);
+  }
+
+  async getJobMe(jobId: string, userId: string) {
+    const recruiter = await this.recruiterRepository.findOneBy({
+      user_id: userId,
+      active: true,
+      deleted_at: IsNull(),
+    });
+    if (!recruiter) throw new NotFoundException();
+
+    const company = await this.companyRepository.findOneBy({
+      id: recruiter.company_id,
+      active: true,
+      deleted_at: IsNull(),
+    });
+
+    if (!company) {
+      throw new NotFoundException('Company not found');
+    }
+    return this.findJobDetail(jobId, undefined, company.id);
   }
 
   // create job
@@ -554,7 +576,7 @@ export class JobService {
       }
     });
 
-    return this.findJobDetail(jobId, userId, company.id);
+    return this.findJobDetail(jobId, undefined, company.id);
   }
 
   // delete job

@@ -3,16 +3,23 @@ import { Plus, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
-import { useCompanyJobs } from "@/modules/job/hooks/useJobs";
+import {
+    useCompanyJobs,
+    useDeleteJob,
+    useUpdateJob,
+} from "@/modules/job/hooks/useJobs";
 import { FILTERS, PAGE_SIZE } from "@/modules/job/constants/jobTable";
 import ListJobTable from "@/modules/job/pages/CompanyJobsPage/components/ListJobTable";
 import { useNavigate } from "react-router-dom";
+
+import DialogConfirm from "@/components/DialogConfirm";
 
 export default function CompanyJobsPage() {
     const [keyword, setKeyword] = useState("");
     const [search, setSearch] = useState("");
     const [status, setStatus] = useState("all");
     const [page, setPage] = useState(1);
+    const [jobToDelete, setJobToDelete] = useState(null);
     const navigate = useNavigate();
 
     const { data, isPending, isError, refetch } = useCompanyJobs({
@@ -24,6 +31,25 @@ export default function CompanyJobsPage() {
 
     const jobs = data?.items ?? [];
     const meta = data?.meta;
+
+    // handle Delete Job
+    const { mutate: deleteJob, isPending: isDeleting } = useDeleteJob();
+    function handleConfirmDelete() {
+        if (!jobToDelete || isDeleting) return;
+
+        deleteJob(jobToDelete.id, {
+            onSuccess: () => {
+                setJobToDelete(null);
+                setPage(1);
+            },
+        });
+    }
+
+    // handleActiveChange
+    const { mutate: updateJob } = useUpdateJob();
+    const handleActiveChange = (id, active) => {
+        updateJob({ id, payload: { active } });
+    };
 
     useEffect(() => {
         const nextSearch = keyword.trim();
@@ -71,7 +97,10 @@ export default function CompanyJobsPage() {
                                 size="sm"
                                 variant={status === value ? "default" : "ghost"}
                                 aria-pressed={status === value}
-                                onClick={() => setStatus(value)}
+                                onClick={() => {
+                                    setStatus(value);
+                                    setPage(1);
+                                }}
                             >
                                 {label}
                             </Button>
@@ -89,7 +118,23 @@ export default function CompanyJobsPage() {
                     meta={meta}
                     page={page}
                     setPage={setPage}
+                    onDeleteClick={setJobToDelete}
+                    onActiveChange={handleActiveChange}
                 />
+                {jobToDelete && (
+                    <DialogConfirm
+                        open={jobToDelete !== null}
+                        onOpenChange={(open) => {
+                            if (!open) setJobToDelete(null);
+                        }}
+                        isPending={isDeleting}
+                        onSubmit={handleConfirmDelete}
+                        title={`Xóa tin "${jobToDelete.title}"?`}
+                        description={"Bạn có chắc muốn xóa tin tuyển dụng này?"}
+                        pendingText={"Đang xóa..."}
+                        submitText={"Xóa tin"}
+                    />
+                )}
             </div>
         </section>
     );

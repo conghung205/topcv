@@ -1,4 +1,5 @@
 import DynamicSlugRoute from "@/app/router/DynamicSlugRoute";
+import ProtectedRoute from "@/app/router/ProtectedRoute";
 import ScrollToTop from "@/app/router/ScrollToTop";
 import AuthLayout from "@/layouts/AuthLayout/AuthLayout";
 import MainLayout from "@/layouts/MainLayout";
@@ -15,6 +16,7 @@ import HomePage from "@/modules/home/pages/HomePage";
 import BestJobsPage from "@/modules/job/pages/BestJobsPage";
 import CompanyJobsPage from "@/modules/job/pages/CompanyJobsPage";
 import CreateJobPage from "@/modules/job/pages/CreateJobPage";
+import EditJobPage from "@/modules/job/pages/EditJobPage";
 import JobDetailPage from "@/modules/job/pages/JobDetailPage";
 import SearchJobsPage from "@/modules/job/pages/SearchJobsPage";
 import CVBuilderPage from "@/pages/CVBuilderPage";
@@ -95,18 +97,30 @@ export default function AppRouter() {
                 <Route path="/companies/login" element={<CompanyLoginPage />} />
 
                 {/* ============= employer ============ */}
-                <Route path="/employer" element={<CompanyDashboardLayout />}>
+                <Route
+                    element={
+                        <ProtectedRoute
+                            roles={["RECRUITER"]}
+                            loginPath={"/companies/login"}
+                        />
+                    }
+                >
                     <Route
-                        path="dashboard"
-                        element={<CompanyDashboardPage />}
-                    />
-                    <Route path="profile" element={<CompanyProfilePage />} />
-                    <Route path="jobs" element={<CompanyJobsPage />} />
-                    <Route path="post-job" element={<CreateJobPage />} />
-                    {/* <Route
-                        path="applications"
-                        element={<RecruiterApplicationsPage />}
-                    /> */}
+                        path="/employer"
+                        element={<CompanyDashboardLayout />}
+                    >
+                        <Route
+                            path="dashboard"
+                            element={<CompanyDashboardPage />}
+                        />
+                        <Route
+                            path="profile"
+                            element={<CompanyProfilePage />}
+                        />
+                        <Route path="jobs" element={<CompanyJobsPage />} />
+                        <Route path="post-job" element={<CreateJobPage />} />
+                        <Route path="jobs/:id/edit" element={<EditJobPage />} />
+                    </Route>
                 </Route>
             </Routes>
         </>
